@@ -1,0 +1,40 @@
+# CMake generation dependency list for this directory.
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXInformation.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCommonLanguageInclude.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeGenericSystem.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeInitializeConfigs.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeLanguageInformation.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeRCInformation.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeSystemSpecificInformation.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeSystemSpecificInitialize.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Compiler/CMakeCommonCompilerMacros.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Compiler/MSVC-CXX.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Compiler/MSVC.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/FindPackageHandleStandardArgs.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/FindPackageMessage.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/FindPkgConfig.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/FindZLIB.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Internal/CMakeCXXLinkerInformation.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Internal/CMakeCommonLinkerInformation.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Linker/MSVC-CXX.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Linker/MSVC.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Platform/Linker/Windows-MSVC-CXX.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Platform/Linker/Windows-MSVC.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Platform/Windows-Initialize.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Platform/Windows-MSVC-CXX.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Platform/Windows-MSVC.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Platform/Windows.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/Platform/WindowsPaths.cmake
+C:/Program Files/CMake/share/cmake-4.5/Modules/SelectLibraryConfigurations.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/FindDIASDK.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/FindLibXml2.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/Findzstd.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVM-Config.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMConfig.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMConfigVersion.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMExports-release.cmake
+C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMExports.cmake
+D:/Programs/C/C++/Lumen/CMakeLists.txt
+D:/Programs/C/C++/Lumen/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake
+D:/Programs/C/C++/Lumen/build/CMakeFiles/4.5.1/CMakeRCCompiler.cmake
+D:/Programs/C/C++/Lumen/build/CMakeFiles/4.5.1/CMakeSystem.cmake
