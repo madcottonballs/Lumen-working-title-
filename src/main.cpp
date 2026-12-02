@@ -1,9 +1,13 @@
+
 #include <iostream>
 #include <vector>
 #include <string>
+
 #include "Lexer.hpp"
 #include "Token.hpp"
+#include "Parser.hpp"
 
+// Converts token types into readable names.
 std::string tokenTypeToString(TokenType type) {
     switch (type) {
         case TokenType::Integer: return "Integer";
@@ -27,17 +31,87 @@ std::string tokenTypeToString(TokenType type) {
     }
 }
 
+// Recursively prints an expression and its children.
+void printExpression(const Expression* expression, int depth = 0) {
+    std::string indent(depth * 2, ' ');
+
+    if (auto* integer = dynamic_cast<const IntegerLiteral*>(expression)) {
+        std::cout << indent << "Integer: " << integer->value << '\n';
+    }
+    else if (auto* floating = dynamic_cast<const FloatLiteral*>(expression)) {
+        std::cout << indent << "Float: " << floating->value << '\n';
+    }
+    else if (auto* string = dynamic_cast<const StringLiteral*>(expression)) {
+        std::cout << indent << "String: " << string->value << '\n';
+    }
+    else if (auto* variable = dynamic_cast<const VariableExpression*>(expression)) {
+        std::cout << indent << "Variable: " << variable->name << '\n';
+    }
+    else if (auto* binary = dynamic_cast<const BinaryExpression*>(expression)) {
+        std::cout << indent << "Binary Operator: "
+                  << tokenTypeToString(binary->op) << '\n';
+
+        printExpression(binary->left.get(), depth + 1);
+        printExpression(binary->right.get(), depth + 1);
+    }
+    else if (auto* unary = dynamic_cast<const UnaryExpression*>(expression)) {
+        std::cout << indent << "Unary Operator: "
+                  << tokenTypeToString(unary->op) << '\n';
+
+        printExpression(unary->operand.get(), depth + 1);
+    }
+    else {
+        std::cout << indent << "Unknown expression\n";
+    }
+}
+
 int main() {
     Lexer lexer;
 
     std::string source;
-    std::getline(std::cin, source);
+    //std::getline(std::cin, source);
+    source = "let x = 10; let y = x + 5; print y;";
+
     std::vector<Token> tokens = lexer.tokenize(source);
+
+    std::cout << "Tokens produced by the lexer:\n";
 
     for (const Token& token : tokens) {
         std::cout << "Type: " << tokenTypeToString(token.type)
-                << " | Value: " << token.value << '\n';
+                  << " | Value: " << token.value << '\n';
     }
+
+    Parser parser(tokens);
+    auto program = parser.parse();
+
+    std::cout << "\nAST statements: "
+              << program->statements.size() << '\n';
+
+    for (const auto& statement : program->statements) {
+
+        if (auto* declaration =
+            dynamic_cast<VariableDeclaration*>(statement.get())) {
+
+            std::cout << "Variable Declaration: "
+                    << declaration->name << '\n';
+
+            printExpression(declaration->initializer.get());
+        }
+
+        else if (auto* print =
+            dynamic_cast<PrintStatement*>(statement.get())) {
+
+            std::cout << "Print Statement:\n";
+            printExpression(print->expression.get());
+        }
+
+        else if (auto* expression =
+            dynamic_cast<ExpressionStatement*>(statement.get())) {
+
+            printExpression(expression->expression.get());
+        }
+    }
+    
 
     return 0;
 }

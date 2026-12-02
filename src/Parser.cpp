@@ -1,0 +1,224 @@
+
+#include "Parser.hpp"
+
+#include <utility>
+#include <stdexcept>
+#include <string>
+#include <cstdint>
+
+// Constructor
+Parser::Parser(std::vector<Token> tokens)
+    : tokens(std::move(tokens)) {}
+
+// Returns the current token.
+const Token& Parser::currentToken() const {
+    if (position >= tokens.size()) {
+        throw std::runtime_error("Unexpected end of token stream.");
+    }
+
+    return tokens[position];
+}
+
+// Consumes the current token.
+const Token& Parser::advance() {
+    const Token& token = currentToken();
+    position++;
+    return token;
+}
+
+// Consumes a token if it matches.
+bool Parser::match(TokenType type) {
+    if (check(type)) {
+        advance();
+        return true;
+    }
+
+    return false;
+}
+
+// Checks the current token without consuming it.
+bool Parser::check(TokenType type) const {
+    if (position >= tokens.size()) {
+        return false;
+    }
+
+    return currentToken().type == type;
+}
+
+// ---------------- EXPRESSION PARSING ----------------
+
+// Literals, variables and parenthesized expressions.
+std::unique_ptr<Expression> Parser::parsePrimary() {
+
+    if (match(TokenType::Integer)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<IntegerLiteral>(
+            std::stoll(token.value)
+        );
+    }
+
+    if (match(TokenType::Float)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<FloatLiteral>(
+            std::stod(token.value)
+        );
+    }
+
+    if (match(TokenType::String)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<StringLiteral>(token.value);
+    }
+
+    if (match(TokenType::Identifier)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<VariableExpression>(token.value);
+    }
+
+    if (match(TokenType::LeftParen)) {
+        auto expression = parseAddition();
+
+        if (!match(TokenType::RightParen)) {
+            throw std::runtime_error("Expected closing parenthesis.");
+        }
+
+        return expression;
+    }
+
+    throw std::runtime_error("Expected an expression.");
+}
+
+// Unary minus.
+std::unique_ptr<Expression> Parser::parseUnary() {
+
+    if (match(TokenType::Minus)) {
+        return std::make_unique<UnaryExpression>(
+            TokenType::Minus,
+            parseUnary()
+        );
+    }
+
+    return parsePrimary();
+}
+
+// Multiplication and division.
+std::unique_ptr<Expression> Parser::parseMultiplication() {
+
+    auto left = parseUnary();
+
+    while (check(TokenType::Star) || check(TokenType::Slash)) {
+
+        TokenType op = advance().type;
+        auto right = parseUnary();
+
+        left = std::make_unique<BinaryExpression>(
+            std::move(left),
+            op,
+            std::move(right)
+        );
+    }
+
+    return left;
+}
+
+// Addition and subtraction.
+std::unique_ptr<Expression> Parser::parseAddition() {
+
+    auto left = parseMultiplication();
+
+    while (check(TokenType::Plus) || check(TokenType::Minus)) {
+
+        TokenType op = advance().type;
+        auto right = parseMultiplication();
+
+        left = std::make_unique<BinaryExpression>(
+            std::move(left),
+            op,
+            std::move(right)
+        );
+    }
+
+    return left;
+}
+
+// ---------------- STATEMENT PARSING ----------------
+
+// Chooses which statement parser to use.
+std::unique_ptr<Statement> Parser::parseStatement() {
+
+    if (check(TokenType::Let)) {
+        return parseVariableDeclaration();
+    }
+
+    if (check(TokenType::Print)) {
+        return parsePrintStatement();
+    }
+
+    // Otherwise, treat it as an expression statement.
+    auto expression = parseAddition();
+
+    if (!match(TokenType::Semicolon)) {
+        throw std::runtime_error("Expected ';' after expression.");
+    }
+
+    return std::make_unique<ExpressionStatement>(
+        std::move(expression)
+    );
+}
+
+// Parses: let name = expression;
+std::unique_ptr<Statement> Parser::parseVariableDeclaration() {
+
+    advance(); // Consume 'let'.
+
+    if (!check(TokenType::Identifier)) {
+        throw std::runtime_error("Expected variable name after 'let'.");
+    }
+
+    std::string name = advance().value;
+
+    if (!match(TokenType::Equal)) {
+        throw std::runtime_error("Expected '=' after variable name.");
+    }
+
+    auto initializer = parseAddition();
+
+    if (!match(TokenType::Semicolon)) {
+        throw std::runtime_error("Expected ';' after variable declaration.");
+    }
+
+    return std::make_unique<VariableDeclaration>(
+        name,
+        std::move(initializer)
+    );
+}
+
+// Parses: print expression;
+std::unique_ptr<Statement> Parser::parsePrintStatement() {
+
+    advance(); // Consume 'print'.
+
+    auto expression = parseAddition();
+
+    if (!match(TokenType::Semicolon)) {
+        throw std::runtime_error("Expected ';' after print statement.");
+    }
+
+    return std::make_unique<PrintStatement>(
+        std::move(expression)
+    );
+}
+
+// ---------------- PROGRAM PARSING ----------------
+
+// Parses statements until the token stream is exhausted.
+std::unique_ptr<Program> Parser::parse() {
+
+    auto program = std::make_unique<Program>();
+
+    while (position < tokens.size()) {
+
+        program->statements.push_back(parseStatement());
+    }
+
+    return program;
+}

@@ -7,6 +7,9 @@
     <ClCompile Include="D:\Programs\C\C++\Lumen\src\Lexer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\Parser.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="D:\Programs\C\C++\Lumen\CMakeLists.txt" />

@@ -1,0 +1,239 @@
+
+#pragma once
+
+#include <string>
+#include <vector>
+#include <memory>
+#include <cstdint>
+#include <utility>
+
+#include "Token.hpp"
+
+// ============================================================
+// AST BASE CLASSES
+// ============================================================
+
+// Every node in our AST derives from ASTNode.
+// The virtual destructor ensures that derived objects are
+// properly destroyed when owned through a base-class pointer.
+class ASTNode {
+public:
+    virtual ~ASTNode() = default;
+};
+
+
+// Expressions are AST nodes that represent values.
+//
+// Examples:
+//     10
+//     x
+//     10 + 20
+//     -5
+class Expression : public ASTNode {
+public:
+    virtual ~Expression() = default;
+};
+
+
+// Statements are AST nodes that represent instructions.
+//
+// Examples:
+//     let x = 10;
+//     print(x);
+//
+class Statement : public ASTNode {
+public:
+    virtual ~Statement() = default;
+};
+
+
+// ============================================================
+// PROGRAM
+// ============================================================
+
+// The root of the AST.
+//
+// A Program owns all the top-level statements in a source file.
+// For example:
+//
+//     let x = 10;
+//     print(x);
+//
+// Would produce a Program containing two statements.
+class Program : public ASTNode {
+public:
+    std::vector<std::unique_ptr<Statement>> statements;
+};
+
+
+// ============================================================
+// LITERAL EXPRESSIONS
+// ============================================================
+
+// Represents an integer literal.
+//
+// Example: 42
+class IntegerLiteral : public Expression {
+public:
+    std::int64_t value;
+
+    explicit IntegerLiteral(std::int64_t value)
+        : value(value) {}
+};
+
+
+// Represents a floating-point literal.
+//
+// Example: 3.14
+class FloatLiteral : public Expression {
+public:
+    double value;
+
+    explicit FloatLiteral(double value)
+        : value(value) {}
+};
+
+
+// Represents a string literal.
+//
+// Example: "hello world"
+class StringLiteral : public Expression {
+public:
+    std::string value;
+
+    explicit StringLiteral(std::string value)
+        : value(std::move(value)) {}
+};
+
+
+// ============================================================
+// VARIABLE EXPRESSIONS
+// ============================================================
+
+// Represents accessing a variable.
+//
+// Example: x
+//
+// This is different from a variable declaration.
+// A VariableExpression refers to an existing variable.
+class VariableExpression : public Expression {
+public:
+    std::string name;
+
+    explicit VariableExpression(std::string name)
+        : name(std::move(name)) {}
+};
+
+
+// ============================================================
+// OPERATOR EXPRESSIONS
+// ============================================================
+
+// Represents an operation with one operand.
+//
+// Examples:
+//     -5
+//
+// The operator is stored as a TokenType.
+// The operand is another Expression node.
+class UnaryExpression : public Expression {
+public:
+    TokenType op;
+    std::unique_ptr<Expression> operand;
+
+    UnaryExpression(
+        TokenType op,
+        std::unique_ptr<Expression> operand
+    )
+        : op(op), operand(std::move(operand)) {}
+};
+
+
+// Represents an operation with two operands.
+//
+// Examples:
+//     10 + 20
+//     x - 5
+//     4 * 3
+//
+// Each operand can itself be another expression.
+// This allows expressions to be nested.
+class BinaryExpression : public Expression {
+public:
+    std::unique_ptr<Expression> left;
+    TokenType op;
+    std::unique_ptr<Expression> right;
+
+    BinaryExpression(
+        std::unique_ptr<Expression> left,
+        TokenType op,
+        std::unique_ptr<Expression> right
+    )
+        : left(std::move(left)),
+          op(op),
+          right(std::move(right)) {}
+};
+
+
+// ============================================================
+// STATEMENT NODES
+// ============================================================
+
+// Represents a variable declaration.
+//
+// Example:
+//     let x = 10;
+//
+// name holds "x".
+// initializer holds the expression representing 10.
+//
+// The initializer is an Expression because it could also be:
+//     let x = 10 + 20;
+//
+class VariableDeclaration : public Statement {
+public:
+    std::string name;
+    std::unique_ptr<Expression> initializer;
+
+    VariableDeclaration(
+        std::string name,
+        std::unique_ptr<Expression> initializer
+    )
+        : name(std::move(name)),
+          initializer(std::move(initializer)) {}
+};
+
+
+// Represents a print statement.
+//
+// Example:
+//     print(x + 10);
+//
+// The expression is what gets printed.
+class PrintStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit PrintStatement(
+        std::unique_ptr<Expression> expression
+    )
+        : expression(std::move(expression)) {}
+};
+
+
+// Represents an expression used as a statement.
+//
+// Example:
+//     someFunction();
+//
+// This gives us room to support standalone expressions
+// without requiring them to be part of a declaration.
+class ExpressionStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit ExpressionStatement(
+        std::unique_ptr<Expression> expression
+    )
+        : expression(std::move(expression)) {}
+};

@@ -12,6 +12,7 @@ message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
 add_executable(lumen
     src/main.cpp
     src/Lexer.cpp
+    src/Parser.cpp
 )
 
 target_include_directories(lumen SYSTEM PRIVATE

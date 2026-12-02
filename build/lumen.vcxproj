@@ -374,6 +374,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
   <ItemGroup>
     <ClCompile Include="D:\Programs\C\C++\Lumen\src\main.cpp" />
     <ClCompile Include="D:\Programs\C\C++\Lumen\src\Lexer.cpp" />
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\Parser.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>
