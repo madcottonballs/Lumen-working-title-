@@ -7,6 +7,7 @@ enum class TokenType {
     Integer,
     Identifier,
     String,
+    Float,
 
     // Keywords
     Let,
@@ -18,6 +19,7 @@ enum class TokenType {
     Star,
     Slash,
     Equal,
+    Dot,
 
     // Punctuation
     Semicolon,

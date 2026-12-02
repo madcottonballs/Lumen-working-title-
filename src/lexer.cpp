@@ -3,12 +3,20 @@
 #include <vector>
 #include <string>
 #include <cstddef>
+bool containsOnlyDigits(const std::string& text);
+bool containsOnlyDigitsOrDots(const std::string& text); 
+bool containsDot(const std::string& text);
 
 std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::string tokenBeingBuilt) {
     if (tokenBeingBuilt == "") {
         return tokens;
     }
-    if (tokenBeingBuilt == "let") {
+
+    if (containsOnlyDigits(tokenBeingBuilt)) {
+        tokens.emplace_back(TokenType::Integer, tokenBeingBuilt);
+    } else if (containsOnlyDigitsOrDots(tokenBeingBuilt) && containsDot(tokenBeingBuilt)) {
+        tokens.emplace_back(TokenType::Float, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "let") {
         tokens.emplace_back(TokenType::Let, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "print") {
         tokens.emplace_back(TokenType::Print, tokenBeingBuilt);
@@ -18,10 +26,37 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
     return tokens;
 }
 
+bool containsOnlyDigits(const std::string& text) {
+    for (char c : text) {
+        if (c < '0' || c > '9') { // Check if the character is not a digit
+            return false; // if the character is not a digit, the string is not a number
+        }
+    }
+    return !text.empty(); // Treat an empty string as not being a number
+}
+bool containsOnlyDigitsOrDots(const std::string& text) {
+    for (char c : text) {
+        if (c < '0' || c > '9') { // true only if c is not between 48 and 57 inclusive, which are the ASCII values for 0-9
+            if (c != '.') { // Check if the character is not a dot
+                return false; // if the character is not a digit or dot, the string is not a number
+            }
+        }
+    }
+    return !text.empty(); // Treat an empty string as not being a number
+}
+
+bool containsDot(const std::string& text) {
+    for (char c : text) {
+        if (c == '.') { // Check if the character is a dot
+            return true; // if the character is a dot, the string contains a dot
+        }
+    }
+    return false; // if no dot was found, return false
+}
+
 std::vector<Token> Lexer::tokenize(std::string source) {
     std::vector<Token> tokens;
     size_t position = 0; // char index for entire source
-    size_t column = 0; // char index for current line
     size_t line = 0;
     bool inString = false;
     bool inChar = false;
@@ -70,6 +105,16 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                 tokenBeingBuilt.clear();
                 tokens.emplace_back(TokenType::RightParen, ")");
                 break;
+            case '.':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                if (tokens.back().type == TokenType::Integer) { // if the last token is an integer, then this dot is part of a float, so we need to add it to the token being built and remove the last token from the tokens vector
+                    tokenBeingBuilt = tokens.back().value + "."; // add the last token's value and the dot to the token being built
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else { // if the last token is not an integer, then this dot is a dot operator, so we can add it to the tokens vector
+                    tokens.emplace_back(TokenType::Dot, ".");
+                    tokenBeingBuilt.clear();
+                }
+                break;
             case '=':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();
@@ -109,6 +154,6 @@ std::vector<Token> Lexer::tokenize(std::string source) {
 
         position++;
     }
-
+    tokens = closePreviousToken(tokens, tokenBeingBuilt);
     return tokens;
 }

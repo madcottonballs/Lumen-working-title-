@@ -21,6 +21,8 @@ std::string tokenTypeToString(TokenType type) {
         case TokenType::RightParen: return "RightParen";
         case TokenType::EndOfFile: return "EndOfFile";
         case TokenType::Unknown: return "Unknown";
+        case TokenType::Dot: return "Dot";
+        case TokenType::Float: return "Float";
         default: return "Unrecognized";
     }
 }
@@ -28,7 +30,8 @@ std::string tokenTypeToString(TokenType type) {
 int main() {
     Lexer lexer;
 
-    std::string source = "print(\"hello world\");";
+    std::string source;
+    std::getline(std::cin, source);
     std::vector<Token> tokens = lexer.tokenize(source);
 
     for (const Token& token : tokens) {
