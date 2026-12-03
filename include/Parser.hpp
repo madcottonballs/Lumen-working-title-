@@ -30,6 +30,7 @@ private:
     std::unique_ptr<Statement> parseVariableDeclaration();
     std::unique_ptr<Statement> parsePrintStatement();
     std::unique_ptr<Statement> parseExitStatement();
+    std::unique_ptr<Statement> parseReassignStatement();
 
 public:
     explicit Parser(std::vector<Token> tokens);

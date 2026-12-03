@@ -203,6 +203,20 @@ public:
           initializer(std::move(initializer)) {}
 };
 
+class VariableReassignment : public Statement {
+public:
+    std::string name;
+    std::unique_ptr<Expression> newValue;
+
+    VariableReassignment(
+        std::string name,
+        std::unique_ptr<Expression> newValue
+    )
+        : name(std::move(name)),
+          newValue(std::move(newValue)) {}
+};
+
+
 
 // Represents a print statement.
 //

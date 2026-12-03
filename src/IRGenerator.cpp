@@ -148,7 +148,7 @@ private:
     // This simple first version keeps each variable's value directly (SSA
     // style). Because let variables cannot be assigned again, we do not yet
     // need stack memory or LLVM's alloca/load/store instructions.
-    std::unordered_map<std::string, llvm::Value*> variables;
+    std::unordered_map<std::string, llvm::AllocaInst*> variables;
 
     // Check whether the current block has finished with a return or another
     // terminator. In this LLVM version getTerminator() asserts if a block is
@@ -259,9 +259,11 @@ private:
                 );
             }
 
-            // The map stores llvm::Value*. Return the value it points to; no
-            // new LLVM instruction is needed just to read an immutable let.
-            return found->second;
+            return builder.CreateLoad(
+                found->second->getAllocatedType(),
+                found->second,
+                variable->name
+            );
         }
 
         if (const auto* unary =
@@ -388,12 +390,39 @@ private:
             // Generate the initializer first, then remember its Value under
             // the variable name. emplace adds one key/value pair to the map.
             // For "let x = 1 + 2", the map stores the result of that addition.
-            variables.emplace(
-                declaration->name,
-                generateExpression(*declaration->initializer)
-            );
+            llvm::Value* initialValue =
+                generateExpression(*declaration->initializer);
+            llvm::AllocaInst* slot =
+                builder.CreateAlloca(initialValue->getType(), nullptr, declaration->name);
+            builder.CreateStore(initialValue, slot);
+            variables.emplace(declaration->name, slot);
             return;
         }
+        // variable reassignment
+        if (const auto* reassignment =
+                dynamic_cast<const VariableReassignment*>(&statement)) { // reassignment is an instance of the VariableReassignment class
+
+
+            auto locationOfVarNameInHash = variables.find(reassignment->name);
+            if (locationOfVarNameInHash == variables.end()) {
+                throw std::runtime_error(
+                    "variable '" + reassignment->name + "' was attempted to be reassigned, but was not declared"
+                );
+            }
+
+            llvm::Value* newValue =
+                generateExpression(*reassignment->newValue);
+            llvm::AllocaInst* slot = locationOfVarNameInHash->second;
+            if (newValue->getType() != slot->getAllocatedType()) {
+                throw std::runtime_error(
+                    "cannot assign a value of a different type to variable '" +
+                    reassignment->name + "'"
+                );
+            }
+            builder.CreateStore(newValue, slot);
+            return;
+        }
+
 
         if (const auto* print = dynamic_cast<const PrintStatement*>(&statement)) {
             // Keep the print-specific details in a helper so statement

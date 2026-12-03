@@ -25,3 +25,6 @@ LLVM IR generation:
         ".\build\Debug\lumen.exe --emit-ir .\tests\asttest.lum -"
     This first backend supports integer and floating-point arithmetic,
     immutable let declarations, printing numbers and strings, and exit(...).
+
+LLVM IR notes:
+    store [type] [origin], ptr [dest], align [size divisible by]

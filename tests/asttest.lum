@@ -1,2 +1,2 @@
-let x = "hello world";
-print(x);
+let x = 10;
+x = 50;

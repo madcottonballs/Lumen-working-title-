@@ -165,6 +165,10 @@ std::unique_ptr<Statement> Parser::parseStatement() {
         return parseExitStatement();
     }
 
+    if (check(TokenType::Identifier)) { // smth like "x = 10;"
+        return parseReassignStatement();
+    }
+
 
     // Otherwise, treat it as an expression statement.
     auto expression = parseAddition();
@@ -204,6 +208,33 @@ std::unique_ptr<Statement> Parser::parseVariableDeclaration() { // correct synta
         std::move(initializer)
     ); // Packages the variable name and initializer into a VariableDeclaration statement.
 }
+
+std::unique_ptr<Statement> Parser::parseReassignStatement() { // correct syntax: name = expression;
+    
+    if (!check(TokenType::Identifier)) { // checks but doesnt consume
+        parserError("Expected variable name for a reassignment statement");
+    }
+
+    std::string name = currentToken().value;
+
+    advance(); // consumes the variable name token
+
+    if (!match(TokenType::Equal)) {
+        parserError("Expected '=' after variable name.");
+    }
+
+    auto newValue = parseAddition(); // Parse the expression that is the newvalue for the variable.
+
+    if (!match(TokenType::Semicolon)) {
+        parserError("Expected ';' after variable declaration.");
+    }
+
+    return std::make_unique<VariableReassignment>(
+        name,
+        std::move(newValue)
+    ); // Packages the variable name and newValue into a VariableReassignment statement.
+}
+
 
 // Parses: print expression;
 std::unique_ptr<Statement> Parser::parsePrintStatement() { // correct syntax: print(expression);
