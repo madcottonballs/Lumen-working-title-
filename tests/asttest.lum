@@ -1,2 +1,2 @@
-let x = 5;
-exit(5);
+let x = "hello world";
+print(x);

@@ -1,0 +1,482 @@
+// This header declares the one function this file makes public:
+// generateLLVMIR(...).
+#include "IRGenerator.hpp"
+
+// AST.hpp defines Program, Expression, Statement, and the different concrete
+// node classes that the parser creates. The generator reads those nodes; it
+// does not change or take ownership of them.
+#include "AST.hpp"
+
+// These LLVM headers provide the C++ classes used below. In broad terms:
+//   BasicBlock / Function / Module describe the structure of a program.
+//   Constants / IRBuilder create values and instructions inside that program.
+//   LLVMContext owns LLVM's shared type/constant data.
+//   Verifier checks the module before we print it.
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+#include <llvm/IR/Verifier.h>
+#include <llvm/Support/raw_ostream.h>
+
+// Standard C++ headers used by this implementation:
+//   stdexcept       reports a source-program error to main().
+//   cstdint         names the fixed-width unsigned integer type used by LLVM.
+//   memory          provides unique_ptr for owning the LLVM Module.
+//   string          stores source names and generated IR text.
+//   unordered_map   maps Lumen variable names to their generated LLVM values.
+#include <stdexcept>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <unordered_map>
+
+namespace {
+
+// An unnamed namespace means "these names are private to this .cpp file".
+// Other files cannot accidentally depend on the implementation details here.
+//
+// CodeGenerator translates the already-parsed syntax tree into LLVM IR. It
+// owns the LLVMContext, IRBuilder, and Module used during that translation.
+// LLVM Value pointers below are non-owning references: the LLVMContext/Module
+// own the actual objects, so those pointers must not outlive this generator.
+class CodeGenerator {
+public:
+    // Generate one complete LLVM module and return it as ordinary text.
+    //
+    // The input is a Program (the AST root). The result is a std::string
+    // containing LLVM's textual IR, which tools like llvm-as can read.
+    std::string generate(const Program& program) {
+        // A Module is LLVM's container for functions and global data. The
+        // unique_ptr means this CodeGenerator is responsible for deleting it.
+        // Passing context connects the module to the types/constants it uses.
+        module = std::make_unique<llvm::Module>("lumen", context);
+
+        // Lumen currently has top-level statements rather than user-defined
+        // functions. Put them into the standard program entry point, main().
+        //
+        // LLVM's i32 is a 32-bit integer. Returning i32 from main follows the
+        // common C/C++ convention: zero means success; nonzero is an exit code.
+        // The false argument says this function does not accept "...", unlike
+        // printf, which is a variadic function.
+        llvm::FunctionType* mainType =
+            llvm::FunctionType::get(builder.getInt32Ty(), false);
+        // Create the function itself. ExternalLinkage makes it visible to the
+        // linker under the name "main". The final argument says which Module
+        // should own the new Function.
+        llvm::Function* mainFunction = llvm::Function::Create(
+            mainType,
+            llvm::Function::ExternalLinkage,
+            "main",
+            *module
+        );
+
+        // A BasicBlock is a sequence of instructions with one entry point.
+        // All statements in this first backend go into one block named entry.
+        llvm::BasicBlock* entry =
+            llvm::BasicBlock::Create(context, "entry", mainFunction);
+
+        // IRBuilder remembers where new instructions should be inserted.
+        // From here on, builder.Create... calls add IR to the entry block.
+        builder.SetInsertPoint(entry);
+
+        // program.statements is a vector of owning unique_ptrs. "const auto&"
+        // reads each pointer without copying it; *statement accesses the
+        // Statement object the pointer owns.
+        for (const auto& statement : program.statements) {
+            // An `exit(...)` statement emits "ret", LLVM's return instruction.
+            // A return ends the block (it is called a terminator), so later
+            // statements cannot run and LLVM forbids appending more afterward.
+            if (currentBlockIsTerminated()) {
+                break;
+            }
+
+            // Translate one AST statement into zero or more LLVM instructions.
+            generateStatement(*statement);
+        }
+
+        // If the source did not contain exit(...), give main a default return
+        // value of 0. A function must end with a terminator such as "ret".
+        if (!currentBlockIsTerminated()) {
+            builder.CreateRet(builder.getInt32(0));
+        }
+
+        // Ask LLVM to check our work. The verifier returns true if it finds an
+        // error and writes a human-readable explanation into this stream.
+        std::string verificationMessage;
+        llvm::raw_string_ostream verificationStream(verificationMessage);
+        if (llvm::verifyModule(*module, &verificationStream)) {
+            // Flush makes sure the stream's buffered text is in the string
+            // before we include that text in the exception message.
+            verificationStream.flush();
+            throw std::runtime_error(
+                "LLVM rejected the generated module:\n" + verificationMessage
+            );
+        }
+
+        // LLVM prints into an output stream. raw_string_ostream is an LLVM
+        // stream that appends to a normal std::string.
+        std::string ir;
+        llvm::raw_string_ostream irStream(ir);
+        module->print(irStream, nullptr);
+        irStream.flush();
+
+        // Return a copy of the complete textual IR. The local stream and
+        // module can now be destroyed safely; the caller only receives text.
+        return ir;
+    }
+
+private:
+    // LLVMContext owns LLVM's types and constants. LLVM uses one context so
+    // types such as i32 are shared instead of recreated for every instruction.
+    llvm::LLVMContext context;
+
+    // The builder is the convenience API used to append instructions. Its
+    // constructor receives the context whose types/values it will work with.
+    llvm::IRBuilder<> builder{context};
+
+    // unique_ptr expresses ownership: this class creates and destroys Module.
+    // The pointer is empty until generate() creates the module.
+    std::unique_ptr<llvm::Module> module;
+
+    // This map is Lumen's compile-time symbol table: it answers "what LLVM
+    // value represents the variable named x?". The std::string is the source
+    // name; llvm::Value* points to a constant or instruction in the Module.
+    //
+    // This simple first version keeps each variable's value directly (SSA
+    // style). Because let variables cannot be assigned again, we do not yet
+    // need stack memory or LLVM's alloca/load/store instructions.
+    std::unordered_map<std::string, llvm::Value*> variables;
+
+    // Check whether the current block has finished with a return or another
+    // terminator. In this LLVM version getTerminator() asserts if a block is
+    // unfinished, so inspect its last instruction only when one exists.
+    bool currentBlockIsTerminated() const {
+        const llvm::BasicBlock* block = builder.GetInsertBlock();
+        return !block->empty() && block->back().isTerminator();
+    }
+
+    // Get (or add) the declaration for the C library's printf function.
+    // This is used to implement Lumen's print(...) statement in this starter
+    // backend, rather than implementing a runtime of our own.
+    llvm::FunctionCallee getPrintf() {
+        // printf's C signature is conceptually:
+        //     int printf(const char* format, ...);
+        // "..." means it can receive additional arguments, so the final true
+        // below marks the LLVM function type as variadic.
+        //
+        // LLVM 23 uses opaque pointers: builder.getPtrTy() is LLVM's generic
+        // pointer type (the old "i8*" spelling is no longer needed here).
+        llvm::FunctionType* printfType = llvm::FunctionType::get(
+            builder.getInt32Ty(),
+            {builder.getPtrTy()},
+            true
+        );
+
+        // The Module owns function declarations. If printf is already in the
+        // module, reuse it; otherwise add a declaration with this type.
+        return module->getOrInsertFunction("printf", printfType);
+    }
+
+    // Turn text into a pointer suitable for printf or an LLVM string value.
+    llvm::Value* createStringPointer(
+        const std::string& value,
+        const llvm::Twine& name
+    ) {
+        // LLVM keeps string bytes in a global array. For example, "hi" needs
+        // [3 x i8]: 'h', 'i', and the terminating zero byte '\0'.
+        //
+        // CreateGlobalString adds that array to the Module. Its return value
+        // points to the whole array, but printf expects a pointer to the first
+        // character, so the GEP below computes that address.
+        llvm::GlobalVariable* global =
+            builder.CreateGlobalString(value, name);
+
+        // GEP means "get element pointer". The first zero selects the array
+        // itself; the second zero selects element 0 (the first character).
+        // LLVM's opaque pointer type hides the old explicit i8* type.
+        return builder.CreateInBoundsGEP(
+            global->getValueType(),
+            global,
+            {builder.getInt32(0), builder.getInt32(0)},
+            name + "ptr"
+        );
+    }
+
+    // Convert one AST expression into an LLVM value.
+    //
+    // Every branch below recognizes one kind of AST node. dynamic_cast asks
+    // whether the base-class reference really refers to that derived class;
+    // the cast returns nullptr if it does not. This is how the generator
+    // distinguishes, for example, an IntegerLiteral from a BinaryExpression.
+    llvm::Value* generateExpression(const Expression& expression) {
+        if (const auto* integer =
+                dynamic_cast<const IntegerLiteral*>(&expression)) {
+            // Make an LLVM constant from the AST's int64_t value. getInt64Ty()
+            // means a 64-bit integer (written "i64" in IR). LLVM integer
+            // types are technically signless; later instructions such as
+            // signed division choose how to interpret those bits.
+            //
+            // static_cast converts the C++ value to the unsigned parameter
+            // type expected by ConstantInt::get. The final true asks LLVM to
+            // sign-extend the value if a wider integer type is requested. At
+            // i64 width, the same 64 bits as the AST's int64_t are preserved.
+            return llvm::ConstantInt::get(
+                builder.getInt64Ty(),
+                static_cast<std::uint64_t>(integer->value),
+                true
+            );
+        }
+
+        if (const auto* floating =
+                dynamic_cast<const FloatLiteral*>(&expression)) {
+            // LLVM's double is a 64-bit floating-point type. Here we turn the
+            // C++ double stored in the AST into an LLVM constant double.
+            return llvm::ConstantFP::get(
+                builder.getDoubleTy(),
+                floating->value
+            );
+        }
+
+        if (const auto* string =
+                dynamic_cast<const StringLiteral*>(&expression)) {
+            // A string is stored once as a global byte array in the Module.
+            // Return a pointer to its first character so other IR can use it.
+            return createStringPointer(string->value, "string");
+        }
+
+        if (const auto* variable =
+                dynamic_cast<const VariableExpression*>(&expression)) {
+            // Look up a variable that was recorded when its let declaration
+            // was generated. find() returns an iterator; end() means "not
+            // present". This catches typos/use-before-declaration early.
+            const auto found = variables.find(variable->name);
+            if (found == variables.end()) {
+                throw std::runtime_error(
+                    "use of undeclared variable '" + variable->name + "'"
+                );
+            }
+
+            // The map stores llvm::Value*. Return the value it points to; no
+            // new LLVM instruction is needed just to read an immutable let.
+            return found->second;
+        }
+
+        if (const auto* unary =
+                dynamic_cast<const UnaryExpression*>(&expression)) {
+            // A unary expression has one child, such as the "5" in "-5".
+            // Generate that child first so operand is an LLVM Value.
+            llvm::Value* operand = generateExpression(*unary->operand);
+
+            // The parser currently only creates unary minus. Keep this check
+            // explicit so new unary operators cannot silently get wrong IR.
+            if (unary->op != TokenType::Minus) {
+                throw std::runtime_error("unsupported unary operator");
+            }
+
+            // Floating-point and integer negation use different LLVM
+            // instructions. isFloatingPointTy()/isIntegerTy() inspect type.
+            if (operand->getType()->isFloatingPointTy()) {
+                return builder.CreateFNeg(operand, "negtmp");
+            }
+            if (operand->getType()->isIntegerTy()) {
+                return builder.CreateNeg(operand, "negtmp");
+            }
+
+            // For example, a string cannot be negated.
+            throw std::runtime_error("unary '-' requires a number");
+        }
+
+        if (const auto* binary =
+                dynamic_cast<const BinaryExpression*>(&expression)) {
+            // A binary expression has two children and an operator, e.g.
+            // left=2, op=Plus, right=3 for "2 + 3".
+            return generateBinaryExpression(*binary);
+        }
+
+        // If we add a new AST expression class later, this makes the missing
+        // implementation visible instead of producing invalid or empty IR.
+        throw std::runtime_error("unsupported expression in LLVM IR generator");
+    }
+
+    // Generate arithmetic for a node such as "left + right".
+    llvm::Value* generateBinaryExpression(const BinaryExpression& expression) {
+        // Recursion means each child can itself be a literal, variable, or
+        // nested expression. For "2 + 3 * 4", the parser's AST already
+        // preserves the correct order, and these calls generate its children.
+        llvm::Value* left = generateExpression(*expression.left);
+        llvm::Value* right = generateExpression(*expression.right);
+
+        // Ask LLVM what type each generated value has. Arithmetic is only
+        // supported for integer and floating-point values in this backend.
+        const bool leftIsFloat = left->getType()->isFloatingPointTy();
+        const bool rightIsFloat = right->getType()->isFloatingPointTy();
+
+        // A pointer here would mean a string was used in arithmetic, e.g.
+        // "hello" + 2. Report a useful language error instead of asking LLVM
+        // to build an invalid add instruction.
+        if ((!leftIsFloat && !left->getType()->isIntegerTy()) ||
+            (!rightIsFloat && !right->getType()->isIntegerTy())) {
+            throw std::runtime_error("arithmetic operators require numbers");
+        }
+
+        // If either side is floating-point, do the whole operation as double.
+        // This lets expressions such as 2 + 3.5 work without an explicit cast.
+        const bool useFloatingPoint = leftIsFloat || rightIsFloat;
+        if (useFloatingPoint) {
+            // SIToFP means "signed integer to floating point". Convert only
+            // the integer side; the floating-point side is already a double.
+            if (!leftIsFloat) {
+                left = builder.CreateSIToFP(left, builder.getDoubleTy(), "inttofp");
+            }
+            if (!rightIsFloat) {
+                right = builder.CreateSIToFP(right, builder.getDoubleTy(), "inttofp");
+            }
+
+            // LLVM has separate arithmetic instructions for doubles. "F" in
+            // FAdd/FSub/FMul/FDiv means floating point. The final string is a
+            // temporary name to make the printed IR easier for a human to read.
+            switch (expression.op) {
+                case TokenType::Plus:
+                    return builder.CreateFAdd(left, right, "addtmp");
+                case TokenType::Minus:
+                    return builder.CreateFSub(left, right, "subtmp");
+                case TokenType::Star:
+                    return builder.CreateFMul(left, right, "multmp");
+                case TokenType::Slash:
+                    return builder.CreateFDiv(left, right, "divtmp");
+                default:
+                    // This should only happen if the parser gains a new
+                    // binary operator without adding support here.
+                    throw std::runtime_error("unsupported binary operator");
+            }
+        }
+
+        // If neither operand was a float, both are integers. Integer
+        // operations use the non-F LLVM instruction names.
+        switch (expression.op) {
+            case TokenType::Plus:
+                return builder.CreateAdd(left, right, "addtmp");
+            case TokenType::Minus:
+                return builder.CreateSub(left, right, "subtmp");
+            case TokenType::Star:
+                return builder.CreateMul(left, right, "multmp");
+            case TokenType::Slash:
+                // Lumen integer literals are signed, so use signed division.
+                return builder.CreateSDiv(left, right, "divtmp");
+            default:
+                // As above, fail clearly for any operator not implemented.
+                throw std::runtime_error("unsupported binary operator");
+        }
+    }
+
+    // Convert a top-level AST statement into LLVM instructions.
+    void generateStatement(const Statement& statement) {
+        if (const auto* declaration =
+                dynamic_cast<const VariableDeclaration*>(&statement)) {
+            // A repeated declaration would make it unclear which value a
+            // later use of the name should mean. There are no nested scopes
+            // yet, so all names share this one map.
+            if (variables.find(declaration->name) != variables.end()) {
+                throw std::runtime_error(
+                    "variable '" + declaration->name + "' is already declared"
+                );
+            }
+
+            // Generate the initializer first, then remember its Value under
+            // the variable name. emplace adds one key/value pair to the map.
+            // For "let x = 1 + 2", the map stores the result of that addition.
+            variables.emplace(
+                declaration->name,
+                generateExpression(*declaration->initializer)
+            );
+            return;
+        }
+
+        if (const auto* print = dynamic_cast<const PrintStatement*>(&statement)) {
+            // Keep the print-specific details in a helper so statement
+            // dispatch stays easy to scan.
+            generatePrint(*print);
+            return;
+        }
+
+        if (const auto* exit = dynamic_cast<const ExitStatement*>(&statement)) {
+            // exit(...) is implemented as returning from generated main().
+            llvm::Value* result = generateExpression(*exit->expression);
+            if (!result->getType()->isIntegerTy()) {
+                throw std::runtime_error("exit(...) requires an integer value");
+            }
+
+            // The generated main returns i32, but Lumen integer expressions
+            // are i64. CreateIntCast emits an instruction to convert the
+            // expression to 32 bits; true requests a signed conversion.
+            result = builder.CreateIntCast(
+                result,
+                builder.getInt32Ty(),
+                true,
+                "exitcode"
+            );
+
+            // CreateRet appends LLVM's "ret i32 ..." instruction. That ends
+            // this block, so generate() ignores any later source statements.
+            builder.CreateRet(result);
+            return;
+        }
+
+        if (const auto* expression =
+                dynamic_cast<const ExpressionStatement*>(&statement)) {
+                // A standalone expression like "2 + 3;" has no visible result.
+                // Still generate it so invalid variable use is caught consistently
+                // and the expression's instructions are represented in the IR.
+            generateExpression(*expression->expression);
+            return;
+        }
+
+        // Just like expression handling, this prevents newly added statement
+        // kinds from being accidentally ignored.
+        throw std::runtime_error("unsupported statement in LLVM IR generator");
+    }
+
+    // Implement Lumen's print(expression) by calling the C printf function.
+    void generatePrint(const PrintStatement& statement) {
+        // First generate the value that should be printed. Its LLVM type tells
+        // us which printf format string we need.
+        llvm::Value* value = generateExpression(*statement.expression);
+
+        // This pointer will refer to a global format string such as "%lld\n".
+        llvm::Value* format = nullptr;
+
+        if (value->getType()->isFloatingPointTy()) {
+                // printf's %g displays a double using a compact decimal format.
+            format = createStringPointer("%g\n", "format");
+        } else if (value->getType()->isIntegerTy()) {
+                // All Lumen integers here are i64; %lld expects a signed long long.
+            format = createStringPointer("%lld\n", "format");
+        } else if (value->getType()->isPointerTy()) {
+                // In this first version, pointers in an expression are strings.
+                // %s tells printf to read characters until the '\0' terminator.
+            format = createStringPointer("%s\n", "format");
+        } else {
+                // Do not guess a format for a type we do not yet support.
+            throw std::runtime_error("print(...) cannot print this value type. Check generatedPrint() in IRGenerator.cpp.");
+        }
+
+        // Add a call instruction: printf(format, value). The first argument is
+        // always the format string; the second is the actual Lumen value.
+        // Keeping them separate means '%' inside a printed string is safe.
+        builder.CreateCall(getPrintf(), {format, value});
+    }
+};
+
+} // namespace
+
+// Public wrapper called by main.cpp. Keeping CodeGenerator private means
+// callers only need to know about Program and the returned std::string.
+std::string generateLLVMIR(const Program& program) {
+    // The generator owns the LLVMContext. Create it here so every LLVM pointer
+    // remains valid until generate() has printed all IR into a std::string.
+    CodeGenerator generator;
+    return generator.generate(program);
+}

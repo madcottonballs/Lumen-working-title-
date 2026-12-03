@@ -32,8 +32,6 @@ C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/Findzstd.cmake
 C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVM-Config.cmake
 C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMConfig.cmake
 C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMConfigVersion.cmake
-C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMExports-release.cmake
-C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm/LLVMExports.cmake
 D:/Programs/C/C++/Lumen/CMakeLists.txt
 D:/Programs/C/C++/Lumen/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake
 D:/Programs/C/C++/Lumen/build/CMakeFiles/4.5.1/CMakeRCCompiler.cmake

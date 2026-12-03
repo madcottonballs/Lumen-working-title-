@@ -128,7 +128,7 @@ std::unique_ptr<Expression> Parser::parseMultiplication() {
     return left;
 }
 
-// Addition and subtraction.
+// Addition and subtraction. Also parses multiplication, division, and unary for both sides.
 std::unique_ptr<Expression> Parser::parseAddition() {
 
     auto left = parseMultiplication();
@@ -210,7 +210,10 @@ std::unique_ptr<Statement> Parser::parsePrintStatement() { // correct syntax: pr
 
     advance(); // Consume 'print'.
 
-    if (!check(TokenType::LeftParen)) {
+    // match() checks for the token and consumes it. Using check() here would
+    // only look at '(' without advancing, leaving the parser in the wrong
+    // place when it tries to read the expression inside print(...).
+    if (!match(TokenType::LeftParen)) {
         parserError("Expected '(' after 'print'.");
     }
 
