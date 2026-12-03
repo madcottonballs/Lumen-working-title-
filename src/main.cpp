@@ -5,7 +5,7 @@
 
 #include <fstream>
 #include <sstream>
-#include <stdexcept>
+#include <cstdlib>
 
 #include "Lexer.hpp"
 #include "Token.hpp"
@@ -19,6 +19,7 @@ std::string tokenTypeToString(TokenType type) {
         case TokenType::String: return "String";
         case TokenType::Let: return "Let";
         case TokenType::Print: return "Print";
+        case TokenType::Exit: return "Exit";
         case TokenType::Plus: return "Plus";
         case TokenType::Minus: return "Minus";
         case TokenType::Star: return "Star";
@@ -73,7 +74,7 @@ std::string readSourceFromFile(const std::string& filename) {
     std::ifstream file(filename);
     if (!file.is_open()) {
         std::cerr << "Error: Could not open file: " << filename << '\n';
-        throw std::runtime_error("Could not open file: " + filename);
+        std::exit(EXIT_FAILURE);
     }
     std::stringstream buffer;
     buffer << file.rdbuf();
@@ -87,7 +88,7 @@ int main(int argc, char* argv[]) {
 
     if (argc != 2) {
         std::cerr << "Usage: " << argv[0] << " <source.lum>\n";
-        throw std::runtime_error("Expected a single source file argument.");
+        return EXIT_FAILURE;
     }
 
     std::string sourceFileName = argv[1];
@@ -126,6 +127,13 @@ int main(int argc, char* argv[]) {
             std::cout << "Print Statement:\n";
             printExpression(print->expression.get());
         }
+        else if (auto* exit =
+            dynamic_cast<ExitStatement*>(statement.get())) {
+
+            std::cout << "Exit Statement:\n";
+            printExpression(print->expression.get());
+        }
+
 
         else if (auto* expression =
             dynamic_cast<ExpressionStatement*>(statement.get())) {

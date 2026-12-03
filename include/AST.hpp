@@ -220,6 +220,16 @@ public:
         : expression(std::move(expression)) {}
 };
 
+class ExitStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit ExitStatement(
+        std::unique_ptr<Expression> expression
+    )
+        : expression(std::move(expression)) {}
+};
+
 
 // Represents an expression used as a statement.
 //

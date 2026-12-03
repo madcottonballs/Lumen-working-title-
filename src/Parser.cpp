@@ -2,9 +2,17 @@
 #include "Parser.hpp"
 
 #include <utility>
-#include <stdexcept>
+#include <iostream>
+#include <cstdlib>
 #include <string>
 #include <cstdint>
+
+namespace {
+[[noreturn]] void parserError(const char* message) {
+    std::cerr << "Error: " << message << '\n';
+    std::exit(EXIT_FAILURE);
+}
+}
 
 // Constructor
 Parser::Parser(std::vector<Token> tokens)
@@ -13,7 +21,7 @@ Parser::Parser(std::vector<Token> tokens)
 // Returns the current token.
 const Token& Parser::currentToken() const {
     if (position >= tokens.size()) {
-        throw std::runtime_error("Unexpected end of token stream.");
+        parserError("Unexpected end of token stream.");
     }
 
     return tokens[position];
@@ -78,13 +86,13 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
         auto expression = parseAddition();
 
         if (!match(TokenType::RightParen)) {
-            throw std::runtime_error("Expected closing parenthesis.");
+            parserError("Expected closing parenthesis.");
         }
 
         return expression;
     }
 
-    throw std::runtime_error("Expected an expression.");
+    parserError("Expected an expression.");
 }
 
 // Unary minus.
@@ -153,11 +161,16 @@ std::unique_ptr<Statement> Parser::parseStatement() {
         return parsePrintStatement();
     }
 
+    if (check(TokenType::Exit)) {
+        return parseExitStatement();
+    }
+
+
     // Otherwise, treat it as an expression statement.
     auto expression = parseAddition();
 
     if (!match(TokenType::Semicolon)) {
-        throw std::runtime_error("Expected ';' after expression.");
+        parserError("Expected ';' after expression.");
     }
 
     return std::make_unique<ExpressionStatement>(
@@ -166,44 +179,75 @@ std::unique_ptr<Statement> Parser::parseStatement() {
 }
 
 // Parses: let name = expression;
-std::unique_ptr<Statement> Parser::parseVariableDeclaration() {
+std::unique_ptr<Statement> Parser::parseVariableDeclaration() { // correct syntax: let name = expression;
 
     advance(); // Consume 'let'.
 
     if (!check(TokenType::Identifier)) {
-        throw std::runtime_error("Expected variable name after 'let'.");
+        parserError("Expected variable name after 'let'.");
     }
 
     std::string name = advance().value;
 
     if (!match(TokenType::Equal)) {
-        throw std::runtime_error("Expected '=' after variable name.");
+        parserError("Expected '=' after variable name.");
     }
 
-    auto initializer = parseAddition();
+    auto initializer = parseAddition(); // Parse the expression that initializes the variable.
 
     if (!match(TokenType::Semicolon)) {
-        throw std::runtime_error("Expected ';' after variable declaration.");
+        parserError("Expected ';' after variable declaration.");
     }
 
     return std::make_unique<VariableDeclaration>(
         name,
         std::move(initializer)
-    );
+    ); // Packages the variable name and initializer into a VariableDeclaration statement.
 }
 
 // Parses: print expression;
-std::unique_ptr<Statement> Parser::parsePrintStatement() {
+std::unique_ptr<Statement> Parser::parsePrintStatement() { // correct syntax: print(expression);
 
     advance(); // Consume 'print'.
 
-    auto expression = parseAddition();
+    if (!check(TokenType::LeftParen)) {
+        parserError("Expected '(' after 'print'.");
+    }
+
+    auto expression = parseAddition(); // Parse the expression to be printed.
+
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected ')' after print statement.");
+    }
 
     if (!match(TokenType::Semicolon)) {
-        throw std::runtime_error("Expected ';' after print statement.");
+        parserError("Expected ';' after print statement.");
     }
 
     return std::make_unique<PrintStatement>(
+        std::move(expression)
+    );
+}
+
+std::unique_ptr<Statement> Parser::parseExitStatement() { // correct syntax: exit(expression)
+
+    advance(); // Consume 'exit'.
+
+    if (!match(TokenType::LeftParen)) {
+        parserError("Expected '(' after 'exit'.");
+    }
+
+    auto expression = parseAddition(); // Parse the expression to be exited.
+
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected ')' after exit statement.");
+    }
+
+    if (!match(TokenType::Semicolon)) {
+        parserError("Expected ';' after exit statement.");
+    }
+
+    return std::make_unique<ExitStatement>(
         std::move(expression)
     );
 }

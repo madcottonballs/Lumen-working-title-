@@ -12,6 +12,7 @@ enum class TokenType {
     // Keywords
     Let,
     Print,
+    Exit,
 
     // Operators
     Plus,
