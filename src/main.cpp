@@ -3,6 +3,10 @@
 #include <vector>
 #include <string>
 
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+
 #include "Lexer.hpp"
 #include "Token.hpp"
 #include "Parser.hpp"
@@ -65,12 +69,30 @@ void printExpression(const Expression* expression, int depth = 0) {
     }
 }
 
-int main() {
+std::string readSourceFromFile(const std::string& filename) {
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        std::cerr << "Error: Could not open file: " << filename << '\n';
+        throw std::runtime_error("Could not open file: " + filename);
+    }
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+
+    std::string contents = buffer.str();
+    return contents;
+}
+
+int main(int argc, char* argv[]) {
     Lexer lexer;
 
-    std::string source;
-    //std::getline(std::cin, source);
-    source = "let x = 10; let y = x + 5; print y;";
+    if (argc != 2) {
+        std::cerr << "Usage: " << argv[0] << " <source.lum>\n";
+        throw std::runtime_error("Expected a single source file argument.");
+    }
+
+    std::string sourceFileName = argv[1];
+
+    std::string source = readSourceFromFile(sourceFileName);
 
     std::vector<Token> tokens = lexer.tokenize(source);
 

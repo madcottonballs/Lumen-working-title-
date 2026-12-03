@@ -1,0 +1,8 @@
+def main() -> i32 {
+    let x = 45;         // i32 type
+    let y = 344.2;      // f32 type
+
+    let userInput = input()
+
+    return(0);
+}
