@@ -73,13 +73,71 @@ public:
 // Represents an integer literal.
 //
 // Example: 42
-class IntegerLiteral : public Expression {
+
+class i8Literal : public Expression {
+public:
+    std::int8_t value;
+
+    explicit i8Literal(std::int8_t value)
+        : value(value) {}
+};
+
+class i16Literal : public Expression {
+public:
+    std::int16_t value;
+
+    explicit i16Literal(std::int16_t value)
+        : value(value) {}
+};
+
+class i32Literal : public Expression {
+public:
+    std::int32_t value;
+
+    explicit i32Literal(std::int32_t value)
+        : value(value) {}
+};
+
+class i64Literal : public Expression {
 public:
     std::int64_t value;
 
-    explicit IntegerLiteral(std::int64_t value)
+    explicit i64Literal(std::int64_t value)
         : value(value) {}
 };
+
+class u8Literal : public Expression {
+public:
+    std::uint8_t value;
+
+    explicit u8Literal(std::uint8_t value)
+        : value(value) {}
+};
+
+class u16Literal : public Expression {
+public:
+    std::uint16_t value;
+
+    explicit u16Literal(std::uint16_t value)
+        : value(value) {}
+};
+
+class u32Literal : public Expression {
+public:
+    std::uint32_t value;
+
+    explicit u32Literal(std::uint32_t value)
+        : value(value) {}
+};
+
+class u64Literal : public Expression {
+public:
+    std::uint64_t value;
+
+    explicit u64Literal(std::uint64_t value)
+        : value(value) {}
+};
+
 
 
 // Represents a floating-point literal.
@@ -231,6 +289,15 @@ public:
     explicit PrintStatement(
         std::unique_ptr<Expression> expression
     )
+        : expression(std::move(expression)) {}
+};
+
+// Represents print(...) when its printf result is used as an expression.
+class PrintExpression : public Expression {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit PrintExpression(std::unique_ptr<Expression> expression)
         : expression(std::move(expression)) {}
 };
 

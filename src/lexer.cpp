@@ -13,7 +13,7 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
     }
 
     if (containsOnlyDigits(tokenBeingBuilt)) {
-        tokens.emplace_back(TokenType::Integer, tokenBeingBuilt);
+        tokens.emplace_back(TokenType::i32, tokenBeingBuilt);
     } else if (containsOnlyDigitsOrDots(tokenBeingBuilt) && containsDot(tokenBeingBuilt)) {
         tokens.emplace_back(TokenType::Float, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "let") {
@@ -56,6 +56,51 @@ bool containsDot(const std::string& text) {
     return false; // if no dot was found, return false
 }
 
+
+
+std::string Lexer::preProcessing(std::string& source) {
+    size_t position = 0;
+    bool inComment = false;
+    std::string strippedSource;
+
+    while (position < source.length()) {
+        if (inComment) {
+            if (source[position] == '*' &&
+                position + 1 < source.length() &&
+                source[position + 1] == '/') {
+                inComment = false;
+                position += 2; // Consume both '*' and '/'.
+                strippedSource.push_back(' ');
+                continue;
+            }
+            if (source[position] == '\n') {
+                strippedSource.push_back('\n');
+            }
+        } else if (source[position] == '/' &&
+                   position + 1 < source.length() &&
+                   source[position + 1] == '*') {
+            inComment = true;
+            position += 2; // Consume both '/' and '*'.
+            strippedSource.push_back(' ');
+            continue;
+        } else if (source[position] == '/' &&
+                   position + 1 < source.length() &&
+                   source[position + 1] == '/') {
+            // Skip to the newline; the next loop iteration will preserve it.
+            strippedSource.push_back(' ');
+            position += 2; // Consume both '/' characters.
+            while (position < source.length() && source[position] != '\n') {
+                position++;
+            }
+            continue;
+        } else {
+            strippedSource.push_back(source[position]);
+        }
+        position++;
+    }
+    return strippedSource;
+}
+
 std::vector<Token> Lexer::tokenize(std::string source) {
     std::vector<Token> tokens;
     size_t position = 0; // char index for entire source
@@ -64,8 +109,10 @@ std::vector<Token> Lexer::tokenize(std::string source) {
     bool inChar = false;
     std::string tokenBeingBuilt;
 
-    while (position < source.length()) { // main loop
-        switch (source[position]) {
+    std::string strippedSource = preProcessing(source);
+
+    while (position < strippedSource.length()) { // main loop
+        switch (strippedSource[position]) {
             case '\n':
                 line++;
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
@@ -109,7 +156,7 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                 break;
             case '.':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
-                if (tokens.back().type == TokenType::Integer) { // if the last token is an integer, then this dot is part of a float, so we need to add it to the token being built and remove the last token from the tokens vector
+                if (tokens.back().type == TokenType::i32) { // if the last token is an integer, then this dot is part of a float, so we need to add it to the token being built and remove the last token from the tokens vector
                     tokenBeingBuilt = tokens.back().value + "."; // add the last token's value and the dot to the token being built
                     tokens.pop_back(); // remove the last token from the tokens vector
                 } else { // if the last token is not an integer, then this dot is a dot operator, so we can add it to the tokens vector
@@ -146,11 +193,11 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                     tokens = closePreviousToken(tokens, tokenBeingBuilt);
                     tokenBeingBuilt.clear();
                 } else {
-                    tokenBeingBuilt.push_back(source[position]); // adds the space to the text being built
+                    tokenBeingBuilt.push_back(strippedSource[position]); // adds the space to the text being built
                 }
                 break;
             default:
-                tokenBeingBuilt.push_back(source[position]); // adds the current char to the token being built
+                tokenBeingBuilt.push_back(strippedSource[position]); // adds the current char to the token being built
                 break;
         }
 

@@ -19,6 +19,8 @@
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Verifier.h>
+#include <llvm/TargetParser/Host.h>
+#include <llvm/TargetParser/Triple.h>
 #include <llvm/Support/raw_ostream.h>
 
 // Standard C++ headers used by this implementation:
@@ -53,6 +55,9 @@ public:
         // unique_ptr means this CodeGenerator is responsible for deleting it.
         // Passing context connects the module to the types/constants it uses.
         module = std::make_unique<llvm::Module>("lumen", context);
+        module->setTargetTriple(
+            llvm::Triple(llvm::sys::getDefaultTargetTriple())
+        );
 
         // Lumen currently has top-level statements rather than user-defined
         // functions. Put them into the standard program entry point, main().
@@ -212,8 +217,8 @@ private:
     // the cast returns nullptr if it does not. This is how the generator
     // distinguishes, for example, an IntegerLiteral from a BinaryExpression.
     llvm::Value* generateExpression(const Expression& expression) {
-        if (const auto* integer =
-                dynamic_cast<const IntegerLiteral*>(&expression)) {
+        if (const auto* i64 =
+                dynamic_cast<const i64Literal*>(&expression)) {
             // Make an LLVM constant from the AST's int64_t value. getInt64Ty()
             // means a 64-bit integer (written "i64" in IR). LLVM integer
             // types are technically signless; later instructions such as
@@ -225,7 +230,63 @@ private:
             // i64 width, the same 64 bits as the AST's int64_t are preserved.
             return llvm::ConstantInt::get(
                 builder.getInt64Ty(),
-                static_cast<std::uint64_t>(integer->value),
+                static_cast<std::uint64_t>(i64->value),
+                true
+            );
+        }
+        if (const auto* i32 =
+                dynamic_cast<const i32Literal*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt32Ty(),
+                static_cast<std::uint32_t>(i32->value),
+                true
+            );
+        }
+        if (const auto* i16 =
+                dynamic_cast<const i16Literal*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt16Ty(),
+                static_cast<std::uint16_t>(i16->value),
+                true
+            );
+        }
+        if (const auto* i8 =
+                dynamic_cast<const i8Literal*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt8Ty(),
+                static_cast<std::uint8_t>(i8->value),
+                true
+            );
+        }
+        if (const auto* u64 =
+                dynamic_cast<const u64Literal*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt64Ty(),
+                static_cast<std::uint64_t>(u64->value),
+                true
+            );
+        }
+        if (const auto* u32 =
+                dynamic_cast<const u32Literal*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt32Ty(),
+                static_cast<std::uint32_t>(u32->value),
+                true
+            );
+        }
+        if (const auto* u16 =
+                dynamic_cast<const u16Literal*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt16Ty(),
+                static_cast<std::uint16_t>(u16->value),
+                true
+            );
+        }
+        if (const auto* u8 =
+                dynamic_cast<const u8Literal*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt8Ty(),
+                static_cast<std::uint8_t>(u8->value),
                 true
             );
         }
@@ -245,6 +306,11 @@ private:
             // A string is stored once as a global byte array in the Module.
             // Return a pointer to its first character so other IR can use it.
             return createStringPointer(string->value, "string");
+        }
+
+        if (const auto* print =
+                dynamic_cast<const PrintExpression*>(&expression)) {
+            return generatePrint(*print->expression);
         }
 
         if (const auto* variable =
@@ -374,8 +440,9 @@ private:
         }
     }
 
-    // Convert a top-level AST statement into LLVM instructions.
-    void generateStatement(const Statement& statement) {
+    // Convert a top-level AST statement into LLVM instructions. Statements
+    // that produce a runtime value return its LLVM Value; others return null.
+    llvm::Value* generateStatement(const Statement& statement) {
         if (const auto* declaration =
                 dynamic_cast<const VariableDeclaration*>(&statement)) {
             // A repeated declaration would make it unclear which value a
@@ -396,7 +463,7 @@ private:
                 builder.CreateAlloca(initialValue->getType(), nullptr, declaration->name);
             builder.CreateStore(initialValue, slot);
             variables.emplace(declaration->name, slot);
-            return;
+            return nullptr;
         }
         // variable reassignment
         if (const auto* reassignment =
@@ -420,15 +487,14 @@ private:
                 );
             }
             builder.CreateStore(newValue, slot);
-            return;
+            return nullptr;
         }
 
 
         if (const auto* print = dynamic_cast<const PrintStatement*>(&statement)) {
             // Keep the print-specific details in a helper so statement
             // dispatch stays easy to scan.
-            generatePrint(*print);
-            return;
+            return generatePrint(*print->expression);
         }
 
         if (const auto* exit = dynamic_cast<const ExitStatement*>(&statement)) {
@@ -451,7 +517,7 @@ private:
             // CreateRet appends LLVM's "ret i32 ..." instruction. That ends
             // this block, so generate() ignores any later source statements.
             builder.CreateRet(result);
-            return;
+            return result;
         }
 
         if (const auto* expression =
@@ -459,8 +525,7 @@ private:
                 // A standalone expression like "2 + 3;" has no visible result.
                 // Still generate it so invalid variable use is caught consistently
                 // and the expression's instructions are represented in the IR.
-            generateExpression(*expression->expression);
-            return;
+            return generateExpression(*expression->expression);
         }
 
         // Just like expression handling, this prevents newly added statement
@@ -469,10 +534,10 @@ private:
     }
 
     // Implement Lumen's print(expression) by calling the C printf function.
-    void generatePrint(const PrintStatement& statement) {
+    llvm::Value* generatePrint(const Expression& expression) {
         // First generate the value that should be printed. Its LLVM type tells
         // us which printf format string we need.
-        llvm::Value* value = generateExpression(*statement.expression);
+        llvm::Value* value = generateExpression(expression);
 
         // This pointer will refer to a global format string such as "%lld\n".
         llvm::Value* format = nullptr;
@@ -481,7 +546,14 @@ private:
                 // printf's %g displays a double using a compact decimal format.
             format = createStringPointer("%g\n", "format");
         } else if (value->getType()->isIntegerTy()) {
-                // All Lumen integers here are i64; %lld expects a signed long long.
+                // printf's %lld expects a signed long long. Promote narrower
+                // integers, such as printf's own i32 result, before the call.
+            value = builder.CreateIntCast(
+                value,
+                builder.getInt32Ty(),
+                true,
+                "printint"
+            );
             format = createStringPointer("%lld\n", "format");
         } else if (value->getType()->isPointerTy()) {
                 // In this first version, pointers in an expression are strings.
@@ -495,7 +567,7 @@ private:
         // Add a call instruction: printf(format, value). The first argument is
         // always the format string; the second is the actual Lumen value.
         // Keeping them separate means '%' inside a printed string is safe.
-        builder.CreateCall(getPrintf(), {format, value});
+        return builder.CreateCall(getPrintf(), {format, value}, "printresult");
     }
 };
 

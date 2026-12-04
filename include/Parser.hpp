@@ -21,6 +21,7 @@ private:
 
     // Expression parsing
     std::unique_ptr<Expression> parsePrimary();
+    std::unique_ptr<Expression> parsePrintExpression();
     std::unique_ptr<Expression> parseUnary();
     std::unique_ptr<Expression> parseMultiplication();
     std::unique_ptr<Expression> parseAddition();

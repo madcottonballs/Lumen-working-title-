@@ -58,9 +58,51 @@ bool Parser::check(TokenType type) const {
 // Literals, variables and parenthesized expressions.
 std::unique_ptr<Expression> Parser::parsePrimary() {
 
-    if (match(TokenType::Integer)) {
+    if (match(TokenType::i8)) {
         const Token& token = tokens[position - 1];
-        return std::make_unique<IntegerLiteral>(
+        return std::make_unique<i8Literal>(
+            std::stoll(token.value)
+        );
+    }
+    if (match(TokenType::i16)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<i16Literal>(
+            std::stoll(token.value)
+        );
+    }
+    if (match(TokenType::i32)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<i32Literal>(
+            std::stoll(token.value)
+        );
+    }
+    if (match(TokenType::i64)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<i64Literal>(
+            std::stoll(token.value)
+        );
+    }
+    if (match(TokenType::u8)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<u8Literal>(
+            std::stoll(token.value)
+        );
+    }
+    if (match(TokenType::u16)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<u16Literal>(
+            std::stoll(token.value)
+        );
+    }
+    if (match(TokenType::u32)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<u32Literal>(
+            std::stoll(token.value)
+        );
+    }
+    if (match(TokenType::u64)) {
+        const Token& token = tokens[position - 1];
+        return std::make_unique<u64Literal>(
             std::stoll(token.value)
         );
     }
@@ -82,6 +124,10 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
         return std::make_unique<VariableExpression>(token.value);
     }
 
+    if (check(TokenType::Print)) {
+        return parsePrintExpression();
+    }
+
     if (match(TokenType::LeftParen)) {
         auto expression = parseAddition();
 
@@ -93,6 +139,21 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
     }
 
     parserError("Expected an expression.");
+}
+
+std::unique_ptr<Expression> Parser::parsePrintExpression() {
+    advance(); // Consume 'print'.
+
+    if (!match(TokenType::LeftParen)) {
+        parserError("Expected '(' after 'print'.");
+    }
+
+    auto expression = parseAddition();
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected ')' after print expression.");
+    }
+
+    return std::make_unique<PrintExpression>(std::move(expression));
 }
 
 // Unary minus.
@@ -234,8 +295,6 @@ std::unique_ptr<Statement> Parser::parseReassignStatement() { // correct syntax:
         std::move(newValue)
     ); // Packages the variable name and newValue into a VariableReassignment statement.
 }
-
-
 // Parses: print expression;
 std::unique_ptr<Statement> Parser::parsePrintStatement() { // correct syntax: print(expression);
 
