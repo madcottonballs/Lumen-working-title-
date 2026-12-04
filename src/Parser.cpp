@@ -124,9 +124,14 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
         return std::make_unique<VariableExpression>(token.value);
     }
 
-    if (check(TokenType::Print)) {
+    if (match(TokenType::Print)) {
         return parsePrintExpression();
     }
+
+    if (match(TokenType::TypeOf)) {
+        return parseTypeOfExpression();
+    }
+
 
     if (match(TokenType::LeftParen)) {
         auto expression = parseAddition();
@@ -142,19 +147,33 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
 }
 
 std::unique_ptr<Expression> Parser::parsePrintExpression() {
-    advance(); // Consume 'print'.
-
     if (!match(TokenType::LeftParen)) {
         parserError("Expected '(' after 'print'.");
     }
 
     auto expression = parseAddition();
+
     if (!match(TokenType::RightParen)) {
         parserError("Expected ')' after print expression.");
     }
 
     return std::make_unique<PrintExpression>(std::move(expression));
 }
+
+std::unique_ptr<Expression> Parser::parseTypeOfExpression() {
+    if (!match(TokenType::LeftParen)) {
+        parserError("Expected '(' after 'typeOf'.");
+    }
+
+    auto expression = parseAddition();
+
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected ')' after typeOf expression.");
+    }
+
+    return std::make_unique<TypeOfExpression>(std::move(expression));
+}
+
 
 // Unary minus.
 std::unique_ptr<Expression> Parser::parseUnary() {

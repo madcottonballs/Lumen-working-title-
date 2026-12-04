@@ -301,6 +301,15 @@ public:
         : expression(std::move(expression)) {}
 };
 
+class TypeOfExpression : public Expression {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit TypeOfExpression(std::unique_ptr<Expression> expression)
+        : expression(std::move(expression)) {}
+};
+
+
 class ExitStatement : public Statement {
 public:
     std::unique_ptr<Expression> expression;

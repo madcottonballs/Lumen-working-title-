@@ -21,6 +21,7 @@ enum class TokenType {
     Let,
     Print,
     Exit,
+    TypeOf,
 
     // Operators
     Plus,

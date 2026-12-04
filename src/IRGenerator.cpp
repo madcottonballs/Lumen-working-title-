@@ -313,6 +313,11 @@ private:
             return generatePrint(*print->expression);
         }
 
+        if (const auto* typeof =
+                dynamic_cast<const TypeOfExpression*>(&expression)) {
+            return generateTypeOf(*typeof->expression);
+        }
+
         if (const auto* variable =
                 dynamic_cast<const VariableExpression*>(&expression)) {
             // Look up a variable that was recorded when its let declaration
@@ -568,6 +573,27 @@ private:
         // always the format string; the second is the actual Lumen value.
         // Keeping them separate means '%' inside a printed string is safe.
         return builder.CreateCall(getPrintf(), {format, value}, "printresult");
+    }
+
+    // Return a string describing the LLVM type produced by an expression.
+    llvm::Value* generateTypeOf(const Expression& expression) {
+        llvm::Type* type = generateExpression(expression)->getType();
+        std::string typeName;
+
+        if (type->isIntegerTy()) {
+            typeName = "i" + std::to_string(type->getIntegerBitWidth());
+        } else if (type->isFloatingPointTy()) {
+            typeName = "float";
+        } else if (type->isPointerTy()) {
+            // Lumen currently uses pointers for strings in expressions.
+            typeName = "string";
+        } else {
+            throw std::runtime_error(
+                "typeOf(...) does not support this LLVM value type"
+            );
+        }
+
+        return createStringPointer(typeName, "typeof");
     }
 };
 
