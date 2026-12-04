@@ -38,3 +38,22 @@ cmake --build build (compiles the compiler)
 .\tests/asttest.exe (runs the generated test exe)
 
 Arithmatic between integers and floats is valid. Weakly typed.
+
+functions:
+    typeOf(|value|) -> string:
+        Returns in string format the type of the value entered.
+    print(|value|) -> i32:
+        Sends the value to the terminal.
+        Returns the length of the value in characters.
+        Returns a negative number if printing fails.
+statements:
+    let |name| = |value|:
+        Creates a variable with the name specified and with the initial value given.
+        The type is determined by the type of the value.
+        Values are mutuable.
+        Types are immutuable.
+    |variable name| = |value|:
+        Reassigns the value of an existing variable.
+        The new value must match the type of the variable.
+    exit(|integer|):
+        Exits the program immediantly and reports the number entered as the exit code.
