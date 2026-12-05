@@ -57,3 +57,7 @@ statements:
         The new value must match the type of the variable.
     exit(|integer|):
         Exits the program immediantly and reports the number entered as the exit code.
+commennts:
+    //: Opens a single-line comment that terminates at the newline
+    /*: begins a multi-line comment
+    */: ends a multi-line comment
