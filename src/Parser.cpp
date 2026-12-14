@@ -121,6 +121,9 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
 
     if (match(TokenType::Identifier)) {
         const Token& token = tokens[position - 1];
+        if (check(TokenType::LeftParen)) {
+            return parseFunctionCall(token.value);
+        }
         return std::make_unique<VariableExpression>(token.value);
     }
 
@@ -130,6 +133,10 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
 
     if (match(TokenType::TypeOf)) {
         return parseTypeOfExpression();
+    }
+
+    if (match(TokenType::Arrow)) {
+        return parseArrowExpression();
     }
 
 
@@ -144,6 +151,22 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
     }
 
     parserError("Expected an expression.");
+}
+
+std::unique_ptr<Expression> Parser::parseFunctionCall(std::string functionName) {
+    match(TokenType::LeftParen);
+    std::vector<std::unique_ptr<Expression>> arguments;
+    if (!check(TokenType::RightParen)) {
+        do {
+            arguments.push_back(parseAddition());
+        } while (match(TokenType::Comma));
+    }
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected ')' after function arguments.");
+    }
+    return std::make_unique<FunctionCallExpression>(
+        std::move(functionName), std::move(arguments)
+    );
 }
 
 std::unique_ptr<Expression> Parser::parsePrintExpression() {
@@ -172,6 +195,24 @@ std::unique_ptr<Expression> Parser::parseTypeOfExpression() {
     }
 
     return std::make_unique<TypeOfExpression>(std::move(expression));
+}
+
+std::unique_ptr<Expression> Parser::parseArrowExpression() { // [expression] -> [TypeRef]
+
+    auto expression = parseAddition(); // parse the expression
+
+    if (!match(TokenType::Arrow)) {
+        parserError("Expected arrow operator between expression and a TypeRef");
+    }
+
+    if (!match(TokenType::TypeRef)) {
+        parserError("Expected TypeRef between after arrow operator");
+    }
+    const std::string destinationType = tokens[position - 1].value;
+
+    return std::make_unique<ArrowExpression>(
+        std::move(expression), destinationType
+    );
 }
 
 
@@ -245,8 +286,17 @@ std::unique_ptr<Statement> Parser::parseStatement() {
         return parseExitStatement();
     }
 
-    if (check(TokenType::Identifier)) { // smth like "x = 10;"
+    if (check(TokenType::Return)) {
+        return parseReturnStatement();
+    }
+
+    if (check(TokenType::Identifier) && position + 1 < tokens.size() &&
+        tokens[position + 1].type == TokenType::Equal) {
         return parseReassignStatement();
+    }
+
+    if (check(TokenType::Def)) {
+        return parseFunctionDef();
     }
 
 
@@ -340,6 +390,113 @@ std::unique_ptr<Statement> Parser::parsePrintStatement() { // correct syntax: pr
         std::move(expression)
     );
 }
+
+std::unique_ptr<Statement> Parser::parseFunctionDef() { // correct syntax: def Identifier(TypeRef Identifier, TypeRef Identifier) -> TypeRef;
+
+    advance(); // Consume 'def'.
+
+    // match() checks for the token and consumes it. Check() only checks.
+    if (!check(TokenType::Identifier)) {
+        parserError("Expected an identifier after 'def'.");
+    }
+
+    Token functionName = advance();
+    Token functionType;
+
+    if (!match(TokenType::LeftParen)) {
+        parserError("Expected '(' after identifier in function definition statement.");
+    }
+
+    std::vector<Token> paramTypes;
+    std::vector<Token> paramNames;
+
+    bool inParams = true;
+
+    while (inParams) { // loop over the params, populating the types and names into the paramTypes and paramNames vectors
+        if (check(TokenType::TypeRef)) {
+            paramTypes.push_back(currentToken());
+            advance();
+            if (check(TokenType::Identifier)) {
+                paramNames.push_back(currentToken());       // Add current token to paramNames
+                advance();                                  // next token
+                if (!match(TokenType::Comma)) {             // if token is not a comma, we've exhuasted the list of params. if it is, loop again
+                    inParams = false;
+                }
+            } else {
+                parserError("Expected an identifier after a type reference in parameters");
+            }
+        } else {
+            inParams = false;
+        }
+    }
+
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected '(' after identifier in function definition statement.");
+    }
+
+    if (!match(TokenType::Arrow)) {
+        parserError("Expected arrow operator specifying return type in function definition statement.");
+    }
+
+    if (check(TokenType::TypeRef)) {
+        functionType = currentToken();
+        advance();
+    } else {
+        parserError("Expected type reference after arrow operator in function definition.");
+    }
+
+    if (!match(TokenType::LeftCurly)) {
+        parserError("Expected '{' after function definition statement.");
+    }
+
+    std::vector<std::unique_ptr<Statement>> body;
+    int nested = 1;
+    while (true) {
+        if (position >= tokens.size()) {
+            parserError("Expected '}' after function body.");
+        }
+        if (check(TokenType::LeftCurly)) {
+            nested++;
+        }
+        if (check(TokenType::RightCurly)) {
+            nested--;
+            if (nested == 0) {
+                break;
+            }
+        }
+        body.push_back(parseStatement());
+    }
+    advance(); // Consume the function's closing brace.
+
+    return std::make_unique<FunctionDecStatement>(
+        std::move(functionName.value),
+        std::move(paramNames),
+        std::move(paramTypes),
+        std::move(functionType.value),
+        std::move(body)
+    );
+}
+
+std::unique_ptr<Statement> Parser::parseReturnStatement() {
+    advance(); // consume the return
+    
+    if (!match(TokenType::LeftParen)) {
+        parserError("Expected '(' after 'return'.");
+    }
+
+    auto expression = parseAddition(); // Parse the expression to be returned.
+
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected ')' after return statement.");
+    }
+
+    if (!match(TokenType::Semicolon)) {
+        parserError("Expected ';' after return statement.");
+    }
+
+    return std::make_unique<ReturnStatement>(std::move(expression));
+}
+
 
 std::unique_ptr<Statement> Parser::parseExitStatement() { // correct syntax: exit(expression)
 

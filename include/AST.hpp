@@ -274,6 +274,49 @@ public:
           newValue(std::move(newValue)) {}
 };
 
+class FunctionDecStatement : public Statement {
+public:
+    std::string functionName;
+    std::vector<Token> paramNames;
+    std::vector<Token> paramTypes;
+    std::string functionType;
+    std::vector<std::unique_ptr<Statement>> body;
+
+    FunctionDecStatement(
+        std::string functionName,
+        std::vector<Token> paramNames,
+        std::vector<Token> paramTypes,
+        std::string functionType,
+        std::vector<std::unique_ptr<Statement>> body
+    )
+        : functionName(std::move(functionName)),
+          paramNames(std::move(paramNames)),
+          paramTypes(std::move(paramTypes)),
+          functionType(std::move(functionType)),
+          body(std::move(body)) {}
+};
+
+class ReturnStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit ReturnStatement(std::unique_ptr<Expression> expression)
+        : expression(std::move(expression)) {}
+};
+
+class FunctionCallExpression : public Expression {
+public:
+    std::string functionName;
+    std::vector<std::unique_ptr<Expression>> arguments;
+
+    FunctionCallExpression(
+        std::string functionName,
+        std::vector<std::unique_ptr<Expression>> arguments
+    ) : functionName(std::move(functionName)),
+        arguments(std::move(arguments)) {}
+};
+
+
 
 
 // Represents a print statement.
@@ -301,12 +344,21 @@ public:
         : expression(std::move(expression)) {}
 };
 
-class TypeOfExpression : public Expression {
+class TypeOfExpression : public Expression { // the TypeOfExpression class inherits from Expression class
+public:
+    std::unique_ptr<Expression> expression; // the TypeOfExpression class holds a Expression* called expression
+
+    explicit TypeOfExpression(std::unique_ptr<Expression> expression) // this defines the constructor for TypeOfExpression. When you create a instance, you must pass an expression in.
+        : expression(std::move(expression)) {} // The constructor receives a unique_ptr and transfers ownership of its object into the class member.
+};
+
+class ArrowExpression : public Expression {
 public:
     std::unique_ptr<Expression> expression;
+    std::string destType;
 
-    explicit TypeOfExpression(std::unique_ptr<Expression> expression)
-        : expression(std::move(expression)) {}
+    explicit ArrowExpression(std::unique_ptr<Expression> expression, std::string destType)
+        : expression(std::move(expression)), destType(std::move(destType)) {}
 };
 
 

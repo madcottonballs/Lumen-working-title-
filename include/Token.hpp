@@ -22,6 +22,9 @@ enum class TokenType {
     Print,
     Exit,
     TypeOf,
+    TypeRef,
+    Def,
+    Return,
 
     // Operators
     Plus,
@@ -30,11 +33,15 @@ enum class TokenType {
     Slash,
     Equal,
     Dot,
+    Arrow,
+    Comma,
 
     // Punctuation
     Semicolon,
     LeftParen,
     RightParen,
+    LeftCurly,
+    RightCurly,
 
     // Special
     EndOfFile,

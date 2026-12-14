@@ -1,3 +1,6 @@
-let blue = "green";
-
-print(blue);
+def temp(i32 newVal) -> i32 {
+    let y = newVal + 50;
+    return(y);
+}
+let x = 10;
+print(temp(x));

@@ -21,8 +21,10 @@ private:
 
     // Expression parsing
     std::unique_ptr<Expression> parsePrimary();
+    std::unique_ptr<Expression> parseFunctionCall(std::string functionName);
     std::unique_ptr<Expression> parsePrintExpression();
     std::unique_ptr<Expression> parseTypeOfExpression();    
+    std::unique_ptr<Expression> parseArrowExpression(); 
     std::unique_ptr<Expression> parseUnary();
     std::unique_ptr<Expression> parseMultiplication();
     std::unique_ptr<Expression> parseAddition();
@@ -33,6 +35,8 @@ private:
     std::unique_ptr<Statement> parsePrintStatement();
     std::unique_ptr<Statement> parseExitStatement();
     std::unique_ptr<Statement> parseReassignStatement();
+    std::unique_ptr<Statement> parseFunctionDef();
+    std::unique_ptr<Statement> parseReturnStatement();
 
 public:
     explicit Parser(std::vector<Token> tokens);

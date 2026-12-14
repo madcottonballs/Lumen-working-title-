@@ -24,6 +24,25 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Exit, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "typeOf") {
         tokens.emplace_back(TokenType::TypeOf, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "->") {
+        tokens.emplace_back(TokenType::Arrow, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "def") {
+        tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "return") {
+        tokens.emplace_back(TokenType::Return, tokenBeingBuilt);
+    } else if (
+        tokenBeingBuilt == "i8" ||
+        tokenBeingBuilt == "i16" ||
+        tokenBeingBuilt == "i32" ||
+        tokenBeingBuilt == "i64" ||
+        tokenBeingBuilt == "u8" ||
+        tokenBeingBuilt == "u16" ||
+        tokenBeingBuilt == "u32" ||
+        tokenBeingBuilt == "u64" ||
+        tokenBeingBuilt == "string" ||
+        tokenBeingBuilt == "float") 
+        {
+        tokens.emplace_back(TokenType::TypeRef, tokenBeingBuilt);
     } else {
         tokens.emplace_back(TokenType::Identifier, tokenBeingBuilt);
     }
@@ -155,6 +174,29 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();
                 tokens.emplace_back(TokenType::RightParen, ")");
+                break;
+            case '{':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                tokenBeingBuilt.clear();
+                tokens.emplace_back(TokenType::LeftCurly, "{");
+                break;
+            case '}':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                tokenBeingBuilt.clear();
+                tokens.emplace_back(TokenType::RightCurly, "}");
+                break;
+            case ',':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                tokenBeingBuilt.clear();
+                tokens.emplace_back(TokenType::Comma, ",");
+                break;
+            case '>':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                tokenBeingBuilt.clear();
+                if (tokens.back().type == TokenType::Minus) { // if the last token was a minus
+                    tokenBeingBuilt = "->";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                }
                 break;
             case '.':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);

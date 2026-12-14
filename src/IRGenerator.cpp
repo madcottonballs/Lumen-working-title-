@@ -34,6 +34,8 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
+#include <iterator>
 
 namespace {
 
@@ -59,8 +61,22 @@ public:
             llvm::Triple(llvm::sys::getDefaultTargetTriple())
         );
 
-        // Lumen currently has top-level statements rather than user-defined
-        // functions. Put them into the standard program entry point, main().
+        // Declare every function first so calls can refer forward or recurse.
+        for (const auto& statement : program.statements) {
+            if (const auto* definition =
+                    dynamic_cast<const FunctionDecStatement*>(statement.get())) {
+                declareFunction(*definition);
+            }
+        }
+        for (const auto& statement : program.statements) {
+            if (const auto* definition =
+                    dynamic_cast<const FunctionDecStatement*>(statement.get())) {
+                generateFunctionBody(*definition);
+            }
+        }
+
+        // Top-level statements still run in main, whether or not the file
+        // also contains user-defined functions.
         //
         // LLVM's i32 is a 32-bit integer. Returning i32 from main follows the
         // common C/C++ convention: zero means success; nonzero is an exit code.
@@ -91,6 +107,9 @@ public:
         // reads each pointer without copying it; *statement accesses the
         // Statement object the pointer owns.
         for (const auto& statement : program.statements) {
+            if (dynamic_cast<const FunctionDecStatement*>(statement.get())) {
+                continue;
+            }
             // An `exit(...)` statement emits "ret", LLVM's return instruction.
             // A return ends the block (it is called a terminator), so later
             // statements cannot run and LLVM forbids appending more afterward.
@@ -186,10 +205,7 @@ private:
     }
 
     // Turn text into a pointer suitable for printf or an LLVM string value.
-    llvm::Value* createStringPointer(
-        const std::string& value,
-        const llvm::Twine& name
-    ) {
+    llvm::Value* createStringPointer(const std::string& value, const llvm::Twine& name) {
         // LLVM keeps string bytes in a global array. For example, "hi" needs
         // [3 x i8]: 'h', 'i', and the terminating zero byte '\0'.
         //
@@ -211,12 +227,41 @@ private:
     }
 
     // Convert one AST expression into an LLVM value.
+    // Generates the LLVM IR code for a expression
     //
     // Every branch below recognizes one kind of AST node. dynamic_cast asks
     // whether the base-class reference really refers to that derived class;
     // the cast returns nullptr if it does not. This is how the generator
     // distinguishes, for example, an IntegerLiteral from a BinaryExpression.
     llvm::Value* generateExpression(const Expression& expression) {
+        if (const auto* call =
+                dynamic_cast<const FunctionCallExpression*>(&expression)) {
+            llvm::Function* function = module->getFunction(call->functionName);
+            if (!function) {
+                throw std::runtime_error(
+                    "unknown function '" + call->functionName + "'"
+                );
+            }
+            if (call->arguments.size() != function->arg_size()) {
+                throw std::runtime_error(
+                    "wrong number of arguments for function '" + call->functionName + "'"
+                );
+            }
+            std::vector<llvm::Value*> arguments;
+            for (std::size_t i = 0; i < call->arguments.size(); ++i) {
+                llvm::Value* argument = generateExpression(*call->arguments[i]);
+                auto parameter = function->arg_begin();
+                std::advance(parameter, static_cast<std::ptrdiff_t>(i));
+                if (argument->getType() != parameter->getType()) {
+                    throw std::runtime_error(
+                        "argument type mismatch in call to '" + call->functionName + "'"
+                    );
+                }
+                arguments.push_back(argument);
+            }
+            return builder.CreateCall(function, arguments, "calltmp");
+        }
+
         if (const auto* i64 =
                 dynamic_cast<const i64Literal*>(&expression)) {
             // Make an LLVM constant from the AST's int64_t value. getInt64Ty()
@@ -431,7 +476,7 @@ private:
         // operations use the non-F LLVM instruction names.
         switch (expression.op) {
             case TokenType::Plus:
-                return builder.CreateAdd(left, right, "addtmp");
+                return builder.CreateAdd(left, right, "addtmp"); // "addtmp" is the name of the llvm::Value storing the result. %addtmp = blah blah blah
             case TokenType::Minus:
                 return builder.CreateSub(left, right, "subtmp");
             case TokenType::Star:
@@ -448,6 +493,7 @@ private:
     // Convert a top-level AST statement into LLVM instructions. Statements
     // that produce a runtime value return its LLVM Value; others return null.
     llvm::Value* generateStatement(const Statement& statement) {
+        // variable assignment
         if (const auto* declaration =
                 dynamic_cast<const VariableDeclaration*>(&statement)) {
             // A repeated declaration would make it unclear which value a
@@ -502,7 +548,24 @@ private:
             return generatePrint(*print->expression);
         }
 
+        if (const auto* returnStatement =
+                dynamic_cast<const ReturnStatement*>(&statement)) {
+            if (!builder.GetInsertBlock()->getParent() || builder.GetInsertBlock()->getParent()->getName() == "main") {
+                throw std::runtime_error("return can only be used inside a function");
+            }
+            llvm::Value* value = generateExpression(*returnStatement->expression);
+            if (value->getType() != builder.GetInsertBlock()->getParent()->getReturnType()) {
+                throw std::runtime_error("function return type does not match its declared type");
+            }
+            builder.CreateRet(value);
+            return value;
+        }
+
+
         if (const auto* exit = dynamic_cast<const ExitStatement*>(&statement)) {
+            if (builder.GetInsertBlock()->getParent()->getName() != "main") {
+                throw std::runtime_error("exit(...) can only be used at the top level");
+            }
             // exit(...) is implemented as returning from generated main().
             llvm::Value* result = generateExpression(*exit->expression);
             if (!result->getType()->isIntegerTy()) {
@@ -574,6 +637,97 @@ private:
         // Keeping them separate means '%' inside a printed string is safe.
         return builder.CreateCall(getPrintf(), {format, value}, "printresult");
     }
+    
+/*
+Here are all the details needed for a function and that a FunctionDecStatement holds:
+    std::string functionName;
+    std::vector<Token> paramNames;
+    std::vector<Token> paramTypes;
+    std::string functionType;
+
+*/
+    llvm::Type* getFunctionType(const std::string& name) {
+        if (name == "i8") return builder.getInt8Ty();
+        if (name == "i16") return builder.getInt16Ty();
+        if (name == "i32") return builder.getInt32Ty();
+        if (name == "i64") return builder.getInt64Ty();
+        if (name == "u8") return builder.getInt8Ty();
+        if (name == "u16") return builder.getInt16Ty();
+        if (name == "u32") return builder.getInt32Ty();
+        if (name == "u64") return builder.getInt64Ty();
+        if (name == "float") return builder.getDoubleTy();
+        if (name == "string") return builder.getPtrTy();
+        throw std::runtime_error("unsupported function type '" + name + "'");
+    }
+
+    llvm::Function* declareFunction(const FunctionDecStatement& definition) {
+        if (definition.functionName == "main") {
+            throw std::runtime_error("'main' is reserved for top-level Lumen code");
+        }
+        if (definition.paramNames.size() != definition.paramTypes.size()) {
+            throw std::runtime_error(
+                "function '" + definition.functionName +
+                "' has a different number of parameter names and types"
+            );
+        }
+
+        std::vector<llvm::Type*> parameterTypes;
+        for (const Token& parameter : definition.paramTypes) {
+            parameterTypes.push_back(getFunctionType(parameter.value));
+        }
+
+        if (module->getFunction(definition.functionName)) {
+            throw std::runtime_error(
+                "function '" + definition.functionName + "' is defined more than once"
+            );
+        }
+
+        llvm::FunctionType* functionType = llvm::FunctionType::get(
+            getFunctionType(definition.functionType), parameterTypes, false
+        );
+        llvm::Function* function = llvm::Function::Create(
+            functionType,
+            llvm::Function::ExternalLinkage,
+            definition.functionName,
+            *module
+        );
+
+        auto parameterName = definition.paramNames.begin();
+        for (llvm::Argument& argument : function->args()) {
+            argument.setName(parameterName->value);
+            ++parameterName;
+        }
+        return function;
+    }
+
+    void generateFunctionBody(const FunctionDecStatement& definition) {
+        llvm::Function* function = module->getFunction(definition.functionName);
+        llvm::BasicBlock* entry =
+            llvm::BasicBlock::Create(context, "entry", function);
+        builder.SetInsertPoint(entry);
+
+        auto savedVariables = std::move(variables);
+        variables.clear();
+        auto parameterName = definition.paramNames.begin();
+        for (llvm::Argument& argument : function->args()) {
+            llvm::AllocaInst* slot =
+                builder.CreateAlloca(argument.getType(), nullptr, parameterName->value);
+            builder.CreateStore(&argument, slot);
+            variables.emplace(parameterName->value, slot);
+            ++parameterName;
+        }
+
+        for (const auto& statement : definition.body) {
+            if (currentBlockIsTerminated()) break;
+            generateStatement(*statement);
+        }
+        if (!currentBlockIsTerminated()) {
+            throw std::runtime_error(
+                "function '" + definition.functionName + "' must return a value"
+            );
+        }
+        variables = std::move(savedVariables);
+    }
 
     // Return a string describing the LLVM type produced by an expression.
     llvm::Value* generateTypeOf(const Expression& expression) {
@@ -593,7 +747,7 @@ private:
             );
         }
 
-        return createStringPointer(typeName, "typeof");
+        return createStringPointer(typeName, "typeof"); // first arg is a std::string called "value", second arg is a llvm:Twine which will become the name of the llvm::Value
     }
 };
 
