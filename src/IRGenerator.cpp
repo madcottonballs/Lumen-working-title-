@@ -451,6 +451,50 @@ private:
                 throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
             }
         
+        } else if (expression.op == TokenType::NotEq) {
+            bool sameType = left->getType() == right->getType();
+            if (!sameType) {
+                throw std::runtime_error("Cannot compare values of different types"); 
+            }
+
+            if (left->getType()->isIntegerTy()) {
+                return builder.CreateICmpNE(left, right, "intInEqualityTmp");
+            } else if (left->getType()->isFloatingPointTy()) {
+                return builder.CreateFCmpONE(left, right, "floatInEqualityTmp");
+            } else {
+                throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
+            }
+            
+        } else if (expression.op == TokenType::GtrOrEq) {
+            bool sameType = left->getType() == right->getType();
+            if (!sameType) {
+                throw std::runtime_error("Cannot compare values of different types"); 
+            }
+
+            if (left->getType()->isIntegerTy()) {
+                return builder.CreateICmpSGE(left, right, "intGtrOrEqTmp");
+            } else if (left->getType()->isFloatingPointTy()) {
+                return builder.CreateFCmpOGE(left, right, "floatGtrOrEqmp");
+            } else {
+                throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
+            }
+
+        } else if (expression.op == TokenType::LessOrEq) {
+            bool sameType = left->getType() == right->getType();
+            if (!sameType) {
+                throw std::runtime_error("Cannot compare values of different types"); 
+            }
+
+            if (left->getType()->isIntegerTy()) {
+                return builder.CreateICmpSLE(left, right, "intLessOrEqTmp");
+            } else if (left->getType()->isFloatingPointTy()) {
+                return builder.CreateFCmpOLE(left, right, "floatLessOrEqTmp");
+            } else {
+                throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
+            }
+
+
+        
         } else if (expression.op == TokenType::Greater) {
             bool sameType = left->getType() == right->getType();
             if (!sameType) {

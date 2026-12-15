@@ -38,6 +38,9 @@ enum class TokenType {
     Comma,
     Greater,
     Less,
+    GtrOrEq,
+    LessOrEq,
+    NotEq,
 
     // Punctuation
     Semicolon,
@@ -45,6 +48,7 @@ enum class TokenType {
     RightParen,
     LeftCurly,
     RightCurly,
+    Exclaim,
 
     // Special
     EndOfFile,

@@ -1,6 +1,9 @@
 let x = 10;
-let y = 20;
+let y = 10;
 
-print(x == y);
-print(x > y);
-print(x < y);
+print(x == y); // true
+print(x > y); // false
+print(x < y); // false
+print(x <= y); // true
+print(x >= y); // true
+print(x != y); // false

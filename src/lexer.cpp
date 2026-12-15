@@ -28,6 +28,12 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Arrow, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "==") {
         tokens.emplace_back(TokenType::Equal, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "!=") {
+        tokens.emplace_back(TokenType::NotEq, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == ">=") {
+        tokens.emplace_back(TokenType::GtrOrEq, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "<=") {
+        tokens.emplace_back(TokenType::LessOrEq, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "def") {
         tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "return") {
@@ -137,6 +143,8 @@ std::vector<Token> Lexer::tokenize(std::string source) {
 
     std::string strippedSource = preProcessing(source);
 
+    TokenType lastTokensType;
+
     while (position < strippedSource.length()) { // main loop
         switch (strippedSource[position]) {
             case '\n':
@@ -169,6 +177,11 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();
                 tokens.emplace_back(TokenType::Semicolon, ";");
+                break;
+            case '!':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                tokenBeingBuilt.clear();
+                tokens.emplace_back(TokenType::Exclaim, "!");
                 break;
             case '(':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
@@ -224,8 +237,19 @@ std::vector<Token> Lexer::tokenize(std::string source) {
             case '=':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();
-                if (tokens.back().type == TokenType::Assign) { // if the last token was a equal sign, change the token being built to be the equality oper, which is then turned into a proper token later
+                lastTokensType = tokens.back().type;
+                
+                if (lastTokensType == TokenType::Assign) { // if the last token was a equal sign, change the token being built to be the equality oper, which is then turned into a proper token later
                     tokenBeingBuilt = "==";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else if (lastTokensType == TokenType::Exclaim) { // if the last token was a !, change the token being built to be the not equal oper, which is then turned into a proper token later
+                    tokenBeingBuilt = "!=";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else if (lastTokensType == TokenType::Greater) { // if the last token was a >, change the token being built to be the GtrOrEq oper, which is then turned into a proper token later
+                    tokenBeingBuilt = ">=";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else if (lastTokensType == TokenType::Less) { // if the last token was a <, change the token being built to be the LessOrEq oper, which is then turned into a proper token later
+                    tokenBeingBuilt = "<=";
                     tokens.pop_back(); // remove the last token from the tokens vector
                 } else {
                     tokens.emplace_back(TokenType::Assign, "=");

@@ -77,6 +77,14 @@ operators:
         Returns true if the left value is less than the right value.
         Throws an error if the types are mismatched.
         Returns a boolean.
+    |value| >= |value|
+        Returns true if the left value is greater than or equal to the right value.
+        Throws an error if the types are mismatched.
+        Returns a boolean.
+    |value| <= |value|
+        Returns true if the left value is less than or equal to the right value.
+        Throws an error if the types are mismatched.
+        Returns a boolean.
 
 commennts:
     //: Opens a single-line comment that terminates at the newline
