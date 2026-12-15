@@ -36,6 +36,8 @@ enum class TokenType {
     Dot,
     Arrow,
     Comma,
+    Greater,
+    Less,
 
     // Punctuation
     Semicolon,

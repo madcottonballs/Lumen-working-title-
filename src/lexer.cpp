@@ -195,12 +195,20 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                 tokenBeingBuilt.clear();
                 tokens.emplace_back(TokenType::Comma, ",");
                 break;
+            case '<':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                tokenBeingBuilt.clear();
+                tokens.emplace_back(TokenType::Less, "<");
+                break;
             case '>':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();
                 if (tokens.back().type == TokenType::Minus) { // if the last token was a minus
                     tokenBeingBuilt = "->";
                     tokens.pop_back(); // remove the last token from the tokens vector
+                } else { // if the last token wasn't a minus, then this is a greater than oper
+                    tokens.emplace_back(TokenType::Greater, ">");
+                    tokenBeingBuilt.clear();
                 }
                 break;
             case '.':

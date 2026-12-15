@@ -67,7 +67,17 @@ statements:
 operators:
     |value| == |value|
         Checks if the values have the same value and same type.
-        For example, i32(0) == i16(0) would return false because they're not the same type.
+        For example, i32(0) == i16(0) would give an error because they're not the same type.
+        Returns a boolean.
+    |value| > |value|
+        Returns true if the left value is greater than the right value.
+        Throws an error if the types are mismatched.
+        Returns a boolean.
+    |value| < |value|
+        Returns true if the left value is less than the right value.
+        Throws an error if the types are mismatched.
+        Returns a boolean.
+
 commennts:
     //: Opens a single-line comment that terminates at the newline
     /*: begins a multi-line comment

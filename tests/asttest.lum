@@ -1,11 +1,6 @@
-def temp(i32 newVal) -> i32 {
-    let y = newVal + 50;
-    return(y);
-}
 let x = 10;
-print(temp(x));
+let y = 20;
 
-print(x == x);
-
-let example = true;
-print(typeOf(example));
+print(x == y);
+print(x > y);
+print(x < y);

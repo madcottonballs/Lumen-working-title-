@@ -440,7 +440,7 @@ private:
         if (expression.op == TokenType::Equal) {
             bool sameType = left->getType() == right->getType();
             if (!sameType) {
-                return builder.getInt1(false); // no instructions need to be added, because if they're not the same type they're not equal
+                throw std::runtime_error("Cannot compare values of different types"); 
             }
 
             if (left->getType()->isIntegerTy()) {
@@ -450,7 +450,32 @@ private:
             } else {
                 throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
             }
-
+        
+        } else if (expression.op == TokenType::Greater) {
+            bool sameType = left->getType() == right->getType();
+            if (!sameType) {
+                throw std::runtime_error("Cannot compare values of different types");
+            }
+            if (left->getType()->isIntegerTy()) {
+                return builder.CreateICmpSGT(left, right, "intGreaterTmp");
+            } else if (left->getType()->isFloatingPointTy()) {
+                return builder.CreateFCmpOGT(left, right, "fltGreaterTmp");
+            } else {
+                throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
+            }
+            
+        } else if (expression.op == TokenType::Less) {
+            bool sameType = left->getType() == right->getType();
+            if (!sameType) {
+                throw std::runtime_error("Cannot compare values of different types");
+            }
+            if (left->getType()->isIntegerTy()) {
+                return builder.CreateICmpSLT(left, right, "intLessTmp");
+            } else if (left->getType()->isFloatingPointTy()) {
+                return builder.CreateFCmpOLT(left, right, "fltLessTmp");
+            } else {
+                throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
+            }
 
         } else {
             // Ask LLVM what type each generated value has. Arithmetic is only
