@@ -23,7 +23,8 @@ private:
     std::unique_ptr<Expression> parsePrimary();
     std::unique_ptr<Expression> parseFunctionCall(std::string functionName);
     std::unique_ptr<Expression> parsePrintExpression();
-    std::unique_ptr<Expression> parseTypeOfExpression();    
+    std::unique_ptr<Expression> parseTypeOfExpression();  
+    std::unique_ptr<Expression> parseBooleanOpers();
     std::unique_ptr<Expression> parseArrowExpression(); 
     std::unique_ptr<Expression> parseUnary();
     std::unique_ptr<Expression> parseMultiplication();

@@ -39,24 +39,35 @@ cmake --build build (compiles the compiler)
 
 Arithmatic between integers and floats is valid. Weakly typed.
 
-functions:
-    typeOf(|value|) -> string:
+statements:
+    typeOf(|value|):
         Returns in string format the type of the value entered.
-    print(|value|) -> i32:
+    print(|value|);
         Sends the value to the terminal.
         Returns the length of the value in characters.
         Returns a negative number if printing fails.
-statements:
-    let |name| = |value|:
+    let |name| = |value|;
         Creates a variable with the name specified and with the initial value given.
         The type is determined by the type of the value.
         Values are mutuable.
         Types are immutuable.
-    |variable name| = |value|:
+    |variable name| = |value|;
         Reassigns the value of an existing variable.
         The new value must match the type of the variable.
-    exit(|integer|):
+    exit(|integer|);
         Exits the program immediantly and reports the number entered as the exit code.
+    return(|exit code|);
+        Returns to the function caller the exit code entered.
+        Exits a function.
+    def |function name|(|type| |name|) -> |return type| {}
+        Defines a function. Example: def add(i32 a, i32 b) -> i32 {}
+        Arguments must specify their type.
+    |function name|(|value|);
+        Calls a function.
+operators:
+    |value| == |value|
+        Checks if the values have the same value and same type.
+        For example, i32(0) == i16(0) would return false because they're not the same type.
 commennts:
     //: Opens a single-line comment that terminates at the newline
     /*: begins a multi-line comment

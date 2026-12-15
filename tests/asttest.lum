@@ -4,3 +4,5 @@ def temp(i32 newVal) -> i32 {
 }
 let x = 10;
 print(temp(x));
+
+print(x == x);

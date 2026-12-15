@@ -427,66 +427,84 @@ private:
         llvm::Value* left = generateExpression(*expression.left);
         llvm::Value* right = generateExpression(*expression.right);
 
-        // Ask LLVM what type each generated value has. Arithmetic is only
-        // supported for integer and floating-point values in this backend.
-        const bool leftIsFloat = left->getType()->isFloatingPointTy();
-        const bool rightIsFloat = right->getType()->isFloatingPointTy();
 
-        // A pointer here would mean a string was used in arithmetic, e.g.
-        // "hello" + 2. Report a useful language error instead of asking LLVM
-        // to build an invalid add instruction.
-        if ((!leftIsFloat && !left->getType()->isIntegerTy()) ||
-            (!rightIsFloat && !right->getType()->isIntegerTy())) {
-            throw std::runtime_error("arithmetic operators require numbers");
-        }
-
-        // If either side is floating-point, do the whole operation as double.
-        // This lets expressions such as 2 + 3.5 work without an explicit cast.
-        const bool useFloatingPoint = leftIsFloat || rightIsFloat;
-        if (useFloatingPoint) {
-            // SIToFP means "signed integer to floating point". Convert only
-            // the integer side; the floating-point side is already a double.
-            if (!leftIsFloat) {
-                left = builder.CreateSIToFP(left, builder.getDoubleTy(), "inttofp");
-            }
-            if (!rightIsFloat) {
-                right = builder.CreateSIToFP(right, builder.getDoubleTy(), "inttofp");
+        if (expression.op == TokenType::Equal) {
+            bool sameType = left->getType() == right->getType();
+            if (!sameType) {
+                return builder.getInt1(false); // no instructions need to be added, because if they're not the same type they're not equal
             }
 
-            // LLVM has separate arithmetic instructions for doubles. "F" in
-            // FAdd/FSub/FMul/FDiv means floating point. The final string is a
-            // temporary name to make the printed IR easier for a human to read.
+            if (left->getType()->isIntegerTy()) {
+                return builder.CreateICmpEQ(left, right, "intEqualityTmp");
+            } else if (left->getType()->isFloatingPointTy()) {
+                return builder.CreateFCmpOEQ(left, right, "floatEqualityTmp");
+            } else {
+                throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
+            }
+
+
+        } else {
+            // Ask LLVM what type each generated value has. Arithmetic is only
+            // supported for integer and floating-point values in this backend.
+            const bool leftIsFloat = left->getType()->isFloatingPointTy();
+            const bool rightIsFloat = right->getType()->isFloatingPointTy();
+
+            // A pointer here would mean a string was used in arithmetic, e.g.
+            // "hello" + 2. Report a useful language error instead of asking LLVM
+            // to build an invalid add instruction.
+            if ((!leftIsFloat && !left->getType()->isIntegerTy()) ||
+                (!rightIsFloat && !right->getType()->isIntegerTy())) {
+                throw std::runtime_error("arithmetic operators require numbers");
+            }
+
+            // If either side is floating-point, do the whole operation as double.
+            // This lets expressions such as 2 + 3.5 work without an explicit cast.
+            const bool useFloatingPoint = leftIsFloat || rightIsFloat;
+            if (useFloatingPoint) {
+                // SIToFP means "signed integer to floating point". Convert only
+                // the integer side; the floating-point side is already a double.
+                if (!leftIsFloat) {
+                    left = builder.CreateSIToFP(left, builder.getDoubleTy(), "inttofp");
+                }
+                if (!rightIsFloat) {
+                    right = builder.CreateSIToFP(right, builder.getDoubleTy(), "inttofp");
+                }
+
+                // LLVM has separate arithmetic instructions for doubles. "F" in
+                // FAdd/FSub/FMul/FDiv means floating point. The final string is a
+                // temporary name to make the printed IR easier for a human to read.
+                switch (expression.op) {
+                    case TokenType::Plus:
+                        return builder.CreateFAdd(left, right, "addtmp");
+                    case TokenType::Minus:
+                        return builder.CreateFSub(left, right, "subtmp");
+                    case TokenType::Star:
+                        return builder.CreateFMul(left, right, "multmp");
+                    case TokenType::Slash:
+                        return builder.CreateFDiv(left, right, "divtmp");
+                    default:
+                        // This should only happen if the parser gains a new
+                        // binary operator without adding support here.
+                        throw std::runtime_error("unsupported binary operator");
+                }
+            }
+
+            // If neither operand was a float, both are integers. Integer
+            // operations use the non-F LLVM instruction names.
             switch (expression.op) {
                 case TokenType::Plus:
-                    return builder.CreateFAdd(left, right, "addtmp");
+                    return builder.CreateAdd(left, right, "addtmp"); // "addtmp" is the name of the llvm::Value storing the result. %addtmp = blah blah blah
                 case TokenType::Minus:
-                    return builder.CreateFSub(left, right, "subtmp");
+                    return builder.CreateSub(left, right, "subtmp");
                 case TokenType::Star:
-                    return builder.CreateFMul(left, right, "multmp");
+                    return builder.CreateMul(left, right, "multmp");
                 case TokenType::Slash:
-                    return builder.CreateFDiv(left, right, "divtmp");
+                    // Lumen integer literals are signed, so use signed division.
+                    return builder.CreateSDiv(left, right, "divtmp");
                 default:
-                    // This should only happen if the parser gains a new
-                    // binary operator without adding support here.
+                    // As above, fail clearly for any operator not implemented.
                     throw std::runtime_error("unsupported binary operator");
             }
-        }
-
-        // If neither operand was a float, both are integers. Integer
-        // operations use the non-F LLVM instruction names.
-        switch (expression.op) {
-            case TokenType::Plus:
-                return builder.CreateAdd(left, right, "addtmp"); // "addtmp" is the name of the llvm::Value storing the result. %addtmp = blah blah blah
-            case TokenType::Minus:
-                return builder.CreateSub(left, right, "subtmp");
-            case TokenType::Star:
-                return builder.CreateMul(left, right, "multmp");
-            case TokenType::Slash:
-                // Lumen integer literals are signed, so use signed division.
-                return builder.CreateSDiv(left, right, "divtmp");
-            default:
-                // As above, fail clearly for any operator not implemented.
-                throw std::runtime_error("unsupported binary operator");
         }
     }
 
@@ -602,6 +620,7 @@ private:
     }
 
     // Implement Lumen's print(expression) by calling the C printf function.
+    // There's no LLVM support for signed vs unsigned, so all formatting strings use the signed version, even for unsigned values.
     llvm::Value* generatePrint(const Expression& expression) {
         // First generate the value that should be printed. Its LLVM type tells
         // us which printf format string we need.
@@ -609,27 +628,37 @@ private:
 
         // This pointer will refer to a global format string such as "%lld\n".
         llvm::Value* format = nullptr;
+        auto valueType = value->getType();
 
-        if (value->getType()->isFloatingPointTy()) {
-                // printf's %g displays a double using a compact decimal format.
-            format = createStringPointer("%g\n", "format");
-        } else if (value->getType()->isIntegerTy()) {
-                // printf's %lld expects a signed long long. Promote narrower
-                // integers, such as printf's own i32 result, before the call.
-            value = builder.CreateIntCast(
-                value,
-                builder.getInt32Ty(),
-                true,
-                "printint"
-            );
+        if (valueType->isFloatingPointTy()) {
+            format = createStringPointer("%g\n", "format"); // printf's %g displays a double using a compact decimal format.
+        } else if (valueType->isIntegerTy(1)) { // boolean
+            llvm::Value* trueText = createStringPointer("true", "booltrue");
+            llvm::Value* falseText = createStringPointer("false", "boolfalse");
+
+            value = builder.CreateSelect(value, trueText, falseText, "booltext");
+            format = createStringPointer("%s\n", "format");        
+        
+        } else if (valueType->isIntegerTy(8)) { // i8/u8
+            format = createStringPointer("%hhd\n", "format");
+        
+        } else if (valueType->isIntegerTy(16)) { // i16/u16
+            format = createStringPointer("%hd\n", "format");
+        
+        } else if (valueType->isIntegerTy(32)) { // i32/u32
+            format = createStringPointer("%d\n", "format");
+        
+        } else if (valueType->isIntegerTy(64)) { // i64/u64
             format = createStringPointer("%lld\n", "format");
-        } else if (value->getType()->isPointerTy()) {
+        
+        } else if (valueType->isPointerTy()) {
                 // In this first version, pointers in an expression are strings.
                 // %s tells printf to read characters until the '\0' terminator.
             format = createStringPointer("%s\n", "format");
+        
         } else {
                 // Do not guess a format for a type we do not yet support.
-            throw std::runtime_error("print(...) cannot print this value type. Check generatedPrint() in IRGenerator.cpp.");
+            throw std::runtime_error("print(...) cannot print this value type. Check generatePrint() in IRGenerator.cpp.");
         }
 
         // Add a call instruction: printf(format, value). The first argument is

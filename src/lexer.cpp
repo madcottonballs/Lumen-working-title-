@@ -26,6 +26,8 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::TypeOf, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "->") {
         tokens.emplace_back(TokenType::Arrow, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "==") {
+        tokens.emplace_back(TokenType::Equal, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "def") {
         tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "return") {
@@ -40,7 +42,8 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokenBeingBuilt == "u32" ||
         tokenBeingBuilt == "u64" ||
         tokenBeingBuilt == "string" ||
-        tokenBeingBuilt == "float") 
+        tokenBeingBuilt == "float" || 
+        tokenBeingBuilt == "bool") 
         {
         tokens.emplace_back(TokenType::TypeRef, tokenBeingBuilt);
     } else {
@@ -78,7 +81,7 @@ bool containsDot(const std::string& text) {
 }
 
 
-
+// strips the source file of comments
 std::string Lexer::preProcessing(std::string& source) {
     size_t position = 0;
     bool inComment = false;
@@ -142,7 +145,7 @@ std::vector<Token> Lexer::tokenize(std::string source) {
             case '+':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();
-               tokens.emplace_back(TokenType::Plus, "+");
+                tokens.emplace_back(TokenType::Plus, "+");
                 break;
             case '*':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
@@ -211,8 +214,12 @@ std::vector<Token> Lexer::tokenize(std::string source) {
             case '=':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();
-
-                tokens.emplace_back(TokenType::Equal, "=");
+                if (tokens.back().type == TokenType::Assign) { // if the last token was a equal sign, change the token being built to be the equality oper, which is then turned into a proper token later
+                    tokenBeingBuilt = "==";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else {
+                    tokens.emplace_back(TokenType::Assign, "=");
+                }
                 break;
             case '\"':
                 if (inString) { // means this is the end quotation mark, meaning the token being built has reached the end and can be added to the tokens vector

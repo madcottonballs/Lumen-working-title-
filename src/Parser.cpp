@@ -139,7 +139,6 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
         return parseArrowExpression();
     }
 
-
     if (match(TokenType::LeftParen)) {
         auto expression = parseAddition();
 
@@ -232,9 +231,29 @@ std::unique_ptr<Expression> Parser::parseUnary() {
 // Multiplication and division.
 std::unique_ptr<Expression> Parser::parseMultiplication() {
 
-    auto left = parseUnary();
+    auto left = parseBooleanOpers();
 
     while (check(TokenType::Star) || check(TokenType::Slash)) {
+
+        TokenType op = advance().type;
+        auto right = parseBooleanOpers();
+
+        left = std::make_unique<BinaryExpression>(
+            std::move(left),
+            op,
+            std::move(right)
+        );
+    }
+
+    return left;
+}
+
+// Boolean algebra.
+std::unique_ptr<Expression> Parser::parseBooleanOpers() {
+
+    auto left = parseUnary();
+
+    while (check(TokenType::Equal)) { // add OR checks for each boolean operator as it gets added
 
         TokenType op = advance().type;
         auto right = parseUnary();
@@ -249,7 +268,8 @@ std::unique_ptr<Expression> Parser::parseMultiplication() {
     return left;
 }
 
-// Addition and subtraction. Also parses multiplication, division, and unary for both sides.
+
+// Addition and subtraction. Also parses multiplication, division, and boolean opers, unary for both sides.
 std::unique_ptr<Expression> Parser::parseAddition() {
 
     auto left = parseMultiplication();
@@ -323,7 +343,7 @@ std::unique_ptr<Statement> Parser::parseVariableDeclaration() { // correct synta
 
     std::string name = advance().value;
 
-    if (!match(TokenType::Equal)) {
+    if (!match(TokenType::Assign)) {
         parserError("Expected '=' after variable name.");
     }
 
@@ -349,7 +369,7 @@ std::unique_ptr<Statement> Parser::parseReassignStatement() { // correct syntax:
 
     advance(); // consumes the variable name token
 
-    if (!match(TokenType::Equal)) {
+    if (!match(TokenType::Assign)) {
         parserError("Expected '=' after variable name.");
     }
 
