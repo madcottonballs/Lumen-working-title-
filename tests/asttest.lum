@@ -6,3 +6,6 @@ let x = 10;
 print(temp(x));
 
 print(x == x);
+
+let example = true;
+print(typeOf(example));

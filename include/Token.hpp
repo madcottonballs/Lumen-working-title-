@@ -7,7 +7,7 @@ enum class TokenType {
     Identifier,
     String,
     Float,
-    Boolean,
+    Bool,
     i8,
     i16,
     i32,

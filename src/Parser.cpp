@@ -57,7 +57,14 @@ bool Parser::check(TokenType type) const {
 
 // Literals, variables and parenthesized expressions.
 std::unique_ptr<Expression> Parser::parsePrimary() {
-
+    if (match(TokenType::Bool)) {
+        const Token& token = tokens[position - 1];
+        if (token.value == "true") {
+            return std::make_unique<BoolLiteral>(1);
+        } else if (token.value == "false") {
+            return std::make_unique<BoolLiteral>(0);
+        }
+    }
     if (match(TokenType::i8)) {
         const Token& token = tokens[position - 1];
         return std::make_unique<i8Literal>(

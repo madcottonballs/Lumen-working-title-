@@ -32,6 +32,8 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "return") {
         tokens.emplace_back(TokenType::Return, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "true" || tokenBeingBuilt == "false") {
+        tokens.emplace_back(TokenType::Bool, tokenBeingBuilt);
     } else if (
         tokenBeingBuilt == "i8" ||
         tokenBeingBuilt == "i16" ||

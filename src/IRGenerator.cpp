@@ -303,6 +303,15 @@ private:
                 true
             );
         }
+        if (const auto* Bool =
+                dynamic_cast<const BoolLiteral*>(&expression)) {
+            return llvm::ConstantInt::get(
+                builder.getInt1Ty(),
+                static_cast<bool>(Bool->value),
+                true
+            );
+        }
+
         if (const auto* u64 =
                 dynamic_cast<const u64Literal*>(&expression)) {
             return llvm::ConstantInt::get(
@@ -686,6 +695,7 @@ Here are all the details needed for a function and that a FunctionDecStatement h
         if (name == "u64") return builder.getInt64Ty();
         if (name == "float") return builder.getDoubleTy();
         if (name == "string") return builder.getPtrTy();
+        if (name == "bool") return builder.getInt1Ty();
         throw std::runtime_error("unsupported function type '" + name + "'");
     }
 
@@ -762,8 +772,9 @@ Here are all the details needed for a function and that a FunctionDecStatement h
     llvm::Value* generateTypeOf(const Expression& expression) {
         llvm::Type* type = generateExpression(expression)->getType();
         std::string typeName;
-
-        if (type->isIntegerTy()) {
+        if (type->isIntegerTy(1)) {
+            typeName = "bool";
+        } else if (type->isIntegerTy()) {
             typeName = "i" + std::to_string(type->getIntegerBitWidth());
         } else if (type->isFloatingPointTy()) {
             typeName = "float";

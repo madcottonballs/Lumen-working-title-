@@ -70,6 +70,15 @@ public:
 // LITERAL EXPRESSIONS
 // ============================================================
 
+class BoolLiteral : public Expression {
+public:
+    bool value;
+
+    explicit BoolLiteral(bool value)
+        : value(value) {}
+};
+
+
 // Represents an integer literal.
 //
 // Example: 42
