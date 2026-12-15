@@ -27,6 +27,7 @@ enum class TokenType {
     Return,
     And,
     Or,
+    Not,
 
     // Operators
     Plus,

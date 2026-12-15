@@ -399,21 +399,28 @@ private:
 
             // The parser currently only creates unary minus. Keep this check
             // explicit so new unary operators cannot silently get wrong IR.
-            if (unary->op != TokenType::Minus) {
+            if (!(unary->op == TokenType::Minus || unary->op == TokenType::Not)) {
                 throw std::runtime_error("unsupported unary operator");
             }
+            if (unary->op == TokenType::Minus) {
+                // Floating-point and integer negation use different LLVM
+                // instructions. isFloatingPointTy()/isIntegerTy() inspect type.
+                if (operand->getType()->isFloatingPointTy()) {
+                    return builder.CreateFNeg(operand, "negtmp");
+                }
+                if (operand->getType()->isIntegerTy()) {
+                    return builder.CreateNeg(operand, "negtmp");
+                }
 
-            // Floating-point and integer negation use different LLVM
-            // instructions. isFloatingPointTy()/isIntegerTy() inspect type.
-            if (operand->getType()->isFloatingPointTy()) {
-                return builder.CreateFNeg(operand, "negtmp");
-            }
-            if (operand->getType()->isIntegerTy()) {
-                return builder.CreateNeg(operand, "negtmp");
-            }
+                // For example, a string cannot be negated.
+                throw std::runtime_error("unary '-' requires a number");
+            } else if (unary->op == TokenType::Not) {
+                if (operand->getType()->isIntegerTy(1)) {
+                    return builder.CreateNot(operand, "notTmp");
+                }
+                throw std::runtime_error("unary 'not' operator requires a Bool");
 
-            // For example, a string cannot be negated.
-            throw std::runtime_error("unary '-' requires a number");
+            }
         }
 
         if (const auto* binary =

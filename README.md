@@ -93,6 +93,8 @@ operators:
         Returns true if the left bool or the right bool are equal.
         Throws an error if the types aren't bool's.
         Returns a boolean.
+    not |bool|
+        Inverts the boolean. Returns a boolean. Input Bool must be a Bool or an error will occur.
 
 
 commennts:

@@ -230,6 +230,11 @@ std::unique_ptr<Expression> Parser::parseUnary() {
             TokenType::Minus,
             parseUnary()
         );
+    } else if (match(TokenType::Not)) {
+        return std::make_unique<UnaryExpression>(
+            TokenType::Not,
+            parseUnary()
+        );
     }
 
     return parsePrimary();
