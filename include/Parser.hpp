@@ -22,6 +22,7 @@ private:
     // Expression parsing
     std::unique_ptr<Expression> parsePrimary();
     std::unique_ptr<Expression> parseFunctionCall(std::string functionName);
+    std::unique_ptr<Expression> parseInputExpression();
     std::unique_ptr<Expression> parsePrintExpression();
     std::unique_ptr<Expression> parseTypeOfExpression();  
     std::unique_ptr<Expression> parseBooleanOpers();

@@ -11,7 +11,7 @@ How to compile Lumen files:
 To toggle inline suggestions, go to View > command palatte > search "inline suggestions"
 
 Need to implement:
-    **Booleans**
+    **Control flow**
 
 LLVM IR generation:
     Build with "cmake --build build --config Debug"
@@ -64,6 +64,9 @@ statements:
         Arguments must specify their type.
     |function name|(|value|);
         Calls a function.
+    input();
+        Pauses program execution and awaits typed input from the command line where the program is being ran.
+        Up to 256 characters can be stored.
 operators:
     |value| == |value|
         Checks if the values have the same value and same type.

@@ -24,6 +24,8 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Exit, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "typeOf") {
         tokens.emplace_back(TokenType::TypeOf, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "input") {
+        tokens.emplace_back(TokenType::Input, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "->") {
         tokens.emplace_back(TokenType::Arrow, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "==") {

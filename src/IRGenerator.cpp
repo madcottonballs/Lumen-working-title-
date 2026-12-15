@@ -31,6 +31,7 @@
 //   unordered_map   maps Lumen variable names to their generated LLVM values.
 #include <stdexcept>
 #include <cstdint>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -167,11 +168,8 @@ private:
 
     // This map is Lumen's compile-time symbol table: it answers "what LLVM
     // value represents the variable named x?". The std::string is the source
-    // name; llvm::Value* points to a constant or instruction in the Module.
+    // name; llvm::AllocaInst* points to a stored value in the module.
     //
-    // This simple first version keeps each variable's value directly (SSA
-    // style). Because let variables cannot be assigned again, we do not yet
-    // need stack memory or LLVM's alloca/load/store instructions.
     std::unordered_map<std::string, llvm::AllocaInst*> variables;
 
     // Check whether the current block has finished with a return or another
@@ -234,6 +232,10 @@ private:
     // the cast returns nullptr if it does not. This is how the generator
     // distinguishes, for example, an IntegerLiteral from a BinaryExpression.
     llvm::Value* generateExpression(const Expression& expression) {
+        if (dynamic_cast<const InputExpression*>(&expression)) {
+            return generateInputExpression();
+        }
+
         if (const auto* call =
                 dynamic_cast<const FunctionCallExpression*>(&expression)) {
             llvm::Function* function = module->getFunction(call->functionName);
@@ -766,6 +768,75 @@ private:
         return builder.CreateCall(getPrintf(), {format, value}, "printresult");
     }
     
+    llvm::Value* generateInputExpression() {
+        llvm::Type* ptrTy = builder.getPtrTy();
+
+        auto fgetsFn = module->getOrInsertFunction(
+            "fgets",
+            llvm::FunctionType::get(
+                ptrTy,
+                {ptrTy, builder.getInt32Ty(), ptrTy},
+                false
+            )
+        );
+
+        constexpr unsigned capacity = 256;
+        llvm::ArrayType* bufferType =
+            llvm::ArrayType::get(builder.getInt8Ty(), capacity);
+
+        llvm::Value* storage =
+            builder.CreateAlloca(bufferType, nullptr, "input.storage");
+
+        llvm::Value* buffer = builder.CreateInBoundsGEP(
+            bufferType,
+            storage,
+            {builder.getInt32(0), builder.getInt32(0)},
+            "input.buffer"
+        );
+        // If fgets sees EOF before reading anything, it leaves the buffer
+        // untouched. Initialize it so the returned string is still empty.
+        builder.CreateStore(builder.getInt8(0), buffer);
+
+        // On Windows, stdin is exposed by the UCRT through this accessor.
+        // Its index 0 is the standard input stream.
+        llvm::FunctionCallee getStdin = module->getOrInsertFunction(
+            "__acrt_iob_func",
+            llvm::FunctionType::get(
+                ptrTy,
+                {builder.getInt32Ty()},
+                false
+            )
+        );
+        llvm::Value* stdinValue =
+            builder.CreateCall(getStdin, {builder.getInt32(0)}, "stdin");
+
+        builder.CreateCall(
+            fgetsFn,
+            {buffer, builder.getInt32(capacity), stdinValue},
+            "input.result"
+        );
+
+        // strcspn returns the first index containing either carriage return
+        // or newline, or the index of the string terminator if neither exists.
+        llvm::Type* sizeType = builder.getIntNTy(
+            static_cast<unsigned>(sizeof(std::size_t) * 8)
+        );
+        llvm::FunctionCallee findLineEnd = module->getOrInsertFunction(
+            "strcspn",
+            llvm::FunctionType::get(sizeType, {ptrTy, ptrTy}, false)
+        );
+        llvm::Value* lineEnd = builder.CreateCall(
+            findLineEnd,
+            {buffer, createStringPointer("\r\n", "input.linebreaks")},
+            "input.length"
+        );
+        llvm::Value* terminator = builder.CreateInBoundsGEP(
+            builder.getInt8Ty(), buffer, lineEnd, "input.terminator"
+        );
+        builder.CreateStore(builder.getInt8(0), terminator);
+
+        return buffer;
+    }
 /*
 Here are all the details needed for a function and that a FunctionDecStatement holds:
     std::string functionName;

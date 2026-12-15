@@ -65,6 +65,9 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
             return std::make_unique<BoolLiteral>(0);
         }
     }
+    if (match(TokenType::Input)) {
+        return parseInputExpression();
+    }
     if (match(TokenType::i8)) {
         const Token& token = tokens[position - 1];
         return std::make_unique<i8Literal>(
@@ -173,6 +176,16 @@ std::unique_ptr<Expression> Parser::parseFunctionCall(std::string functionName) 
     return std::make_unique<FunctionCallExpression>(
         std::move(functionName), std::move(arguments)
     );
+}
+
+std::unique_ptr<Expression> Parser::parseInputExpression() {
+    if (!match(TokenType::LeftParen)) {
+        parserError("Expected '(' after 'input'.");
+    }
+    if (!match(TokenType::RightParen)) {
+        parserError("Expected ')' after 'input'.");
+    }
+    return std::make_unique<InputExpression>();
 }
 
 std::unique_ptr<Expression> Parser::parsePrintExpression() {
@@ -330,8 +343,7 @@ std::unique_ptr<Statement> Parser::parseStatement() {
     if (check(TokenType::Def)) {
         return parseFunctionDef();
     }
-
-
+    
     // Otherwise, treat it as an expression statement.
     auto expression = parseAddition();
 

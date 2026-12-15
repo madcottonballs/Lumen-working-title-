@@ -381,6 +381,12 @@ public:
         : expression(std::move(expression)) {}
 };
 
+class InputExpression : public Expression {
+public:
+    InputExpression() = default;
+};
+
+
 
 // Represents an expression used as a statement.
 //

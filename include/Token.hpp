@@ -25,6 +25,9 @@ enum class TokenType {
     TypeRef,
     Def,
     Return,
+    Input,
+
+    // Keywords/Operators
     And,
     Or,
     Not,
