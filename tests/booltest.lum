@@ -1,0 +1,15 @@
+/*
+let x = 10;
+let y = 10;
+
+print(x == y); // true
+print(x > y); // false
+print(x < y); // false
+print(x <= y); // true
+print(x >= y); // true
+print(x != y); // false
+*/
+let a = true;
+let b = false;
+print(a and b); // false
+print(a or b); // true

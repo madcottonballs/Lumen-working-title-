@@ -260,7 +260,7 @@ std::unique_ptr<Expression> Parser::parseBooleanOpers() {
 
     auto left = parseUnary();
 
-    while (check(TokenType::Equal) || check(TokenType::Greater) || check(TokenType::Less) || check(TokenType::NotEq) || check(TokenType::GtrOrEq) || check(TokenType::LessOrEq)) { // add OR checks for each boolean operator as it gets added
+    while (check(TokenType::Equal) || check(TokenType::Greater) || check(TokenType::Less) || check(TokenType::NotEq) || check(TokenType::GtrOrEq) || check(TokenType::LessOrEq) || check(TokenType::And) || check(TokenType::Or)) { // add OR checks for each boolean operator as it gets added
 
         TokenType op = advance().type;
         auto right = parseUnary();

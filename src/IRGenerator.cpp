@@ -464,7 +464,7 @@ private:
             } else {
                 throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
             }
-            
+
         } else if (expression.op == TokenType::GtrOrEq) {
             bool sameType = left->getType() == right->getType();
             if (!sameType) {
@@ -493,7 +493,21 @@ private:
                 throw std::runtime_error("Tried to use a non-valid type in an equality operator. Valid types are all integer types, floats, and bools.");
             }
 
+        } else if (expression.op == TokenType::And) {
+            bool sameType = left->getType()->isIntegerTy(1) && right->getType()->isIntegerTy(1);
+            if (!sameType) {
+                throw std::runtime_error("Cannot do logical and on values that aren't of type Bool"); 
+            }
 
+            return builder.CreateLogicalAnd(left, right, "andtmp");
+
+        } else if (expression.op == TokenType::Or) {
+            bool sameType = left->getType()->isIntegerTy(1) && right->getType()->isIntegerTy(1);
+            if (!sameType) {
+                throw std::runtime_error("Cannot do logical or on values that aren't of type Bool"); 
+            }
+
+            return builder.CreateLogicalOr(left, right, "andtmp");
         
         } else if (expression.op == TokenType::Greater) {
             bool sameType = left->getType() == right->getType();

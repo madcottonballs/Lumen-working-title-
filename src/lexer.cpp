@@ -38,6 +38,10 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "return") {
         tokens.emplace_back(TokenType::Return, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "and") {
+        tokens.emplace_back(TokenType::And, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "or") {
+        tokens.emplace_back(TokenType::Or, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "true" || tokenBeingBuilt == "false") {
         tokens.emplace_back(TokenType::Bool, tokenBeingBuilt);
     } else if (
@@ -59,7 +63,7 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
     }
     return tokens;
 }
-
+// helper function -- DO NOT REMOVE, STILL IN USE
 bool containsOnlyDigits(const std::string& text) {
     for (char c : text) {
         if (c < '0' || c > '9') { // Check if the character is not a digit
@@ -68,6 +72,7 @@ bool containsOnlyDigits(const std::string& text) {
     }
     return !text.empty(); // Treat an empty string as not being a number
 }
+// helper function -- DO NOT REMOVE, STILL IN USE
 bool containsOnlyDigitsOrDots(const std::string& text) {
     for (char c : text) {
         if (c < '0' || c > '9') { // true only if c is not between 48 and 57 inclusive, which are the ASCII values for 0-9
@@ -78,7 +83,7 @@ bool containsOnlyDigitsOrDots(const std::string& text) {
     }
     return !text.empty(); // Treat an empty string as not being a number
 }
-
+// helper function -- DO NOT REMOVE, STILL IN USE
 bool containsDot(const std::string& text) {
     for (char c : text) {
         if (c == '.') { // Check if the character is a dot

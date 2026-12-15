@@ -85,6 +85,15 @@ operators:
         Returns true if the left value is less than or equal to the right value.
         Throws an error if the types are mismatched.
         Returns a boolean.
+    |bool| and |bool|
+        Returns true if the left bool and the right bool are equal.
+        Throws an error if the types aren't bool's.
+        Returns a boolean.
+    |bool| or |bool|
+        Returns true if the left bool or the right bool are equal.
+        Throws an error if the types aren't bool's.
+        Returns a boolean.
+
 
 commennts:
     //: Opens a single-line comment that terminates at the newline
