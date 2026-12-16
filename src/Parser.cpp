@@ -343,6 +343,10 @@ std::unique_ptr<Statement> Parser::parseStatement() {
     if (check(TokenType::Def)) {
         return parseFunctionDef();
     }
+
+    if (check(TokenType::If)) {
+        return parseIfStatement();
+    }
     
     // Otherwise, treat it as an expression statement.
     auto expression = parseAddition();
@@ -435,6 +439,45 @@ std::unique_ptr<Statement> Parser::parsePrintStatement() { // correct syntax: pr
     );
 }
 
+// Parses: if statement;
+std::unique_ptr<Statement> Parser::parseIfStatement() { // correct syntax: if |Bool| {};
+
+    advance(); // Consume 'if'.
+
+    auto expression = parseAddition(); // Parse the expression
+
+    if (!match(TokenType::LeftCurly)) {
+        parserError("Expected opening curly bracket after Bool in an if statement.");
+    }
+
+        // find closing curly bracket
+    std::vector<std::unique_ptr<Statement>> body;
+    int nested = 1;
+    while (true) {
+        if (position >= tokens.size()) {
+            parserError("Expected '}' after if body.");
+        }
+        if (check(TokenType::LeftCurly)) {
+            nested++;
+        }
+        if (check(TokenType::RightCurly)) {
+            nested--;
+            if (nested == 0) {
+                break;
+            }
+        }
+        body.push_back(parseStatement());
+    }
+
+    advance(); // consume the closing curly bracket
+
+    return std::make_unique<IfStatement>(
+        std::move(expression),
+        std::move(body)
+    );
+}
+
+
 std::unique_ptr<Statement> Parser::parseFunctionDef() { // correct syntax: def Identifier(TypeRef Identifier, TypeRef Identifier) -> TypeRef;
 
     advance(); // Consume 'def'.
@@ -493,6 +536,7 @@ std::unique_ptr<Statement> Parser::parseFunctionDef() { // correct syntax: def I
         parserError("Expected '{' after function definition statement.");
     }
 
+    // find closing curly bracket
     std::vector<std::unique_ptr<Statement>> body;
     int nested = 1;
     while (true) {

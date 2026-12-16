@@ -669,7 +669,7 @@ private:
 
         if (const auto* returnStatement =
                 dynamic_cast<const ReturnStatement*>(&statement)) {
-            if (!builder.GetInsertBlock()->getParent() || builder.GetInsertBlock()->getParent()->getName() == "main") {
+            if (!builder.GetInsertBlock()->getParent() || builder.GetInsertBlock()->getParent()->getName() == "main") { // if parent function does not exist or is main
                 throw std::runtime_error("return can only be used inside a function");
             }
             llvm::Value* value = generateExpression(*returnStatement->expression);
@@ -706,6 +706,11 @@ private:
             builder.CreateRet(result);
             return result;
         }
+
+        if (const auto* ifStatement = dynamic_cast<const IfStatement*>(&statement)) {
+            return generateIf(ifStatement);
+        }
+
 
         if (const auto* expression =
                 dynamic_cast<const ExpressionStatement*>(&statement)) {
@@ -862,7 +867,7 @@ Here are all the details needed for a function and that a FunctionDecStatement h
 
     llvm::Function* declareFunction(const FunctionDecStatement& definition) {
         if (definition.functionName == "main") {
-            throw std::runtime_error("'main' is reserved for top-level Lumen code");
+            throw std::runtime_error("'main' is reserved");
         }
         if (definition.paramNames.size() != definition.paramTypes.size()) {
             throw std::runtime_error(
@@ -950,7 +955,44 @@ Here are all the details needed for a function and that a FunctionDecStatement h
 
         return createStringPointer(typeName, "typeof"); // first arg is a std::string called "value", second arg is a llvm:Twine which will become the name of the llvm::Value
     }
+
+    llvm::Value* generateIf(const IfStatement* definition) {
+        llvm::Value* conditional = generateExpression(*(definition->expression));
+        llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
+
+        llvm::BasicBlock* thenBlock = llvm::BasicBlock::Create(context, "then", currentFunction);
+        llvm::BasicBlock* mergeBlock = llvm::BasicBlock::Create(context, "merge", currentFunction);
+
+        llvm::Value* returnValue = builder.CreateCondBr(conditional, thenBlock, mergeBlock); // if conditional, jump to then block, else jump to merge block
+        
+        builder.SetInsertPoint(thenBlock);
+
+        //auto savedVariables = std::move(variables);
+        //variables.clear();
+
+        for (const auto& statement : definition->body) {
+            if (currentBlockIsTerminated()) {
+                break;
+            }
+            generateStatement(*statement);
+        }
+        /*if (!currentBlockIsTerminated()) {
+            throw std::runtime_error(
+                "function '" + definition.functionName + "' must return a value"
+            );
+        }
+        variables = std::move(savedVariables);
+*/
+        // a jump to the merge block is necessary even when it does cascade into merge automatically because llvm requires all blocks to have a terminator
+        if (!currentBlockIsTerminated()) {
+            builder.CreateBr(mergeBlock);
+        }        
+
+        builder.SetInsertPoint(mergeBlock);
+        return returnValue;
+    }
 };
+
 
 } // namespace
 

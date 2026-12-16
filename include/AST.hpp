@@ -325,6 +325,17 @@ public:
         arguments(std::move(arguments)) {}
 };
 
+class IfStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+    std::vector<std::unique_ptr<Statement>> body;
+
+    explicit IfStatement(
+        std::unique_ptr<Expression> expression, std::vector<std::unique_ptr<Statement>> body
+    )
+        : expression(std::move(expression)),
+         body(std::move(body)) {}
+};
 
 
 

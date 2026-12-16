@@ -67,6 +67,8 @@ statements:
     input();
         Pauses program execution and awaits typed input from the command line where the program is being ran.
         Up to 256 characters can be stored.
+    if |Bool| { |thenBlock| } else { |elseBlock| }
+        If the Bool is true, execute the thenBlock. If not, execute the elseBlock.
 operators:
     |value| == |value|
         Checks if the values have the same value and same type.
