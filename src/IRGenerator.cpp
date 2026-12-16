@@ -711,6 +711,11 @@ private:
             return generateIf(ifStatement);
         }
 
+        if (const auto* ifElseStatement = dynamic_cast<const IfElseStatement*>(&statement)) {
+            return generateIfElse(ifElseStatement);
+        }
+
+
 
         if (const auto* expression =
                 dynamic_cast<const ExpressionStatement*>(&statement)) {
@@ -967,22 +972,12 @@ Here are all the details needed for a function and that a FunctionDecStatement h
         
         builder.SetInsertPoint(thenBlock);
 
-        //auto savedVariables = std::move(variables);
-        //variables.clear();
-
         for (const auto& statement : definition->body) {
             if (currentBlockIsTerminated()) {
                 break;
             }
             generateStatement(*statement);
         }
-        /*if (!currentBlockIsTerminated()) {
-            throw std::runtime_error(
-                "function '" + definition.functionName + "' must return a value"
-            );
-        }
-        variables = std::move(savedVariables);
-*/
         // a jump to the merge block is necessary even when it does cascade into merge automatically because llvm requires all blocks to have a terminator
         if (!currentBlockIsTerminated()) {
             builder.CreateBr(mergeBlock);
@@ -991,6 +986,54 @@ Here are all the details needed for a function and that a FunctionDecStatement h
         builder.SetInsertPoint(mergeBlock);
         return returnValue;
     }
+
+    llvm::Value* generateIfElse(const IfElseStatement* definition) {
+        llvm::Value* conditional = generateExpression(*(definition->expression));
+        llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
+
+        llvm::BasicBlock* thenBlock = llvm::BasicBlock::Create(context, "then", currentFunction);
+        llvm::BasicBlock* elseBlock = llvm::BasicBlock::Create(context, "else", currentFunction);
+        llvm::BasicBlock* mergeBlock = llvm::BasicBlock::Create(context, "merge", currentFunction);
+
+        llvm::Value* returnValue = builder.CreateCondBr(conditional, thenBlock, elseBlock); // if conditional, jump to then block, else jump to else block
+        
+
+        // ======================================== generate then block ========================================
+        // first we set the insert point to the then block, then generate the IR for all the statements in that block. At the end of the then block we jump to the merge block.
+        builder.SetInsertPoint(thenBlock);
+
+        for (const auto& statement : definition->Thenbody) {
+            if (currentBlockIsTerminated()) {
+                break;
+            }
+            generateStatement(*statement);
+        }
+
+        // a jump to the merge block is necessary even when it does cascade into merge automatically because llvm requires all blocks to have a terminator
+        if (!currentBlockIsTerminated()) {
+            builder.CreateBr(mergeBlock);
+        }        
+
+        // ======================================== generate else block ========================================
+        // first we set the insert point to the else block, then generate the IR for all the statements in that block. At the end of the then block we jump to the merge block.
+        builder.SetInsertPoint(elseBlock);
+        for (const auto& statement : definition->Elsebody) {
+            if (currentBlockIsTerminated()) {
+                break;
+            }
+            generateStatement(*statement);
+        }
+        
+        // a jump to the merge block is necessary even when it does cascade into merge automatically because llvm requires all blocks to have a terminator
+        if (!currentBlockIsTerminated()) {
+            builder.CreateBr(mergeBlock);
+        }        
+
+        // control of the IR generation is then returned to the main loop
+        builder.SetInsertPoint(mergeBlock);
+        return returnValue;
+    }
+
 };
 
 

@@ -9,20 +9,17 @@ target triple = "x86_64-pc-windows-msvc"
 
 define i32 @example() {
 entry:
-  br i1 true, label %then, label %merge
+  br i1 false, label %then, label %else
 
 then:                                             ; preds = %entry
   %printresult = call i32 (ptr, ...) @printf(ptr @format, ptr @string)
   br label %merge
 
-merge:                                            ; preds = %then, %entry
-  br i1 false, label %then1, label %merge2
+else:                                             ; preds = %entry
+  %printresult1 = call i32 (ptr, ...) @printf(ptr @format.2, ptr @string.1)
+  br label %merge
 
-then1:                                            ; preds = %merge
-  %printresult3 = call i32 (ptr, ...) @printf(ptr @format.2, ptr @string.1)
-  br label %merge2
-
-merge2:                                           ; preds = %then1, %merge
+merge:                                            ; preds = %else, %then
   ret i32 0
 }
 

@@ -38,6 +38,8 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::LessOrEq, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "if") {
         tokens.emplace_back(TokenType::If, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "else") {
+        tokens.emplace_back(TokenType::Else, tokenBeingBuilt);        
     } else if (tokenBeingBuilt == "def") {
         tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "return") {

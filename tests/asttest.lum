@@ -1,8 +1,7 @@
 def example() -> i32 {
-    if 5 == 5 {
+    if 5 != 5 {
         print("hello world");
-    }
-    if 10 == 4 {
+    } else {
         print("hello oops");
     }    
     return(0);

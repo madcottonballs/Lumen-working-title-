@@ -337,6 +337,21 @@ public:
          body(std::move(body)) {}
 };
 
+class IfElseStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+    std::vector<std::unique_ptr<Statement>> Thenbody;
+    std::vector<std::unique_ptr<Statement>> Elsebody;
+
+    explicit IfElseStatement(
+        std::unique_ptr<Expression> expression, std::vector<std::unique_ptr<Statement>> Thenbody, std::vector<std::unique_ptr<Statement>> Elsebody
+    )
+        : expression(std::move(expression)),
+         Thenbody(std::move(Thenbody)),
+         Elsebody(std::move(Elsebody)) {}
+};
+
+
 
 
 // Represents a print statement.

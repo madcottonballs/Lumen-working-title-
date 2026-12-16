@@ -450,8 +450,8 @@ std::unique_ptr<Statement> Parser::parseIfStatement() { // correct syntax: if |B
         parserError("Expected opening curly bracket after Bool in an if statement.");
     }
 
-        // find closing curly bracket
-    std::vector<std::unique_ptr<Statement>> body;
+    // find closing curly bracket for then branch
+    std::vector<std::unique_ptr<Statement>> Thenbody;
     int nested = 1;
     while (true) {
         if (position >= tokens.size()) {
@@ -466,15 +466,49 @@ std::unique_ptr<Statement> Parser::parseIfStatement() { // correct syntax: if |B
                 break;
             }
         }
-        body.push_back(parseStatement());
+        Thenbody.push_back(parseStatement());
     }
 
     advance(); // consume the closing curly bracket
 
-    return std::make_unique<IfStatement>(
-        std::move(expression),
-        std::move(body)
-    );
+    if (match(TokenType::Else)) { // if this is an if statement WITH an else branch, we need to package the Statement with the else body as well
+        if (!match(TokenType::LeftCurly)) {
+            parserError("Expected opening curly bracket after else statement.");
+        }
+
+        // find closing curly bracket for else branch
+        std::vector<std::unique_ptr<Statement>> Elsebody;
+        int nested = 1;
+        while (true) {
+            if (position >= tokens.size()) {
+                parserError("Expected '}' after else body.");
+            }
+            if (check(TokenType::LeftCurly)) {
+                nested++;
+            }
+            if (check(TokenType::RightCurly)) {
+                nested--;
+                if (nested == 0) {
+                    break;
+                }
+            }
+            Elsebody.push_back(parseStatement());
+        }
+
+        advance(); // consume the closing curly bracket for else branch
+
+        return std::make_unique<IfElseStatement>(
+            std::move(expression),
+            std::move(Thenbody),
+            std::move(Elsebody)
+        );
+    } else { // if this is just an if statement with no else branch
+        return std::make_unique<IfStatement>(
+            std::move(expression),
+            std::move(Thenbody)
+        );
+    }
+
 }
 
 

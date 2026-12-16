@@ -69,6 +69,7 @@ statements:
         Up to 256 characters can be stored.
     if |Bool| { |thenBlock| } else { |elseBlock| }
         If the Bool is true, execute the thenBlock. If not, execute the elseBlock.
+        If-Else blocks cannot be chained. There is no "else if" statement. Use nested if-else statements instead.
 operators:
     |value| == |value|
         Checks if the values have the same value and same type.
