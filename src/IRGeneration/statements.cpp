@@ -111,7 +111,9 @@ llvm::Value* lumen::detail::CodeGenerator::generateStatement(const Statement& st
         return generateIfElse(ifElseStatement);
     }
 
-
+    if (const auto* whileStatement = dynamic_cast<const WhileStatement*>(&statement)) {
+        return generateWhile(whileStatement);
+    }
 
     if (const auto* expression =
             dynamic_cast<const ExpressionStatement*>(&statement)) {

@@ -30,10 +30,6 @@ std::string tokenTypeToString(TokenType type) {
         case TokenType::i16: return "i16";
         case TokenType::i32: return "i32";
         case TokenType::i64: return "i64";
-        case TokenType::u8: return "u16";
-        case TokenType::u16: return "u16";
-        case TokenType::u32: return "u32";
-        case TokenType::u64: return "u64";
         case TokenType::Identifier: return "Identifier";
         case TokenType::String: return "String";
         case TokenType::Let: return "Let";

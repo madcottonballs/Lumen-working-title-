@@ -95,6 +95,54 @@ llvm::Value* lumen::detail::CodeGenerator::generateIf(const IfStatement* definit
     return returnValue;
 }
 
+llvm::Value* lumen::detail::CodeGenerator::generateWhile(const WhileStatement* definition) {
+/*
+========================== TARGET GENERATED IR ========================== 
+Entry:
+    Nop
+    Nop
+    br label %whileConditional
+whileConditional:
+    %res1 = icmp slt i32 %i, 10 ; slt = signed less than
+    br i1 %res1, label %whileBody, label %mergeLoop
+whileBody:
+    Nop
+    Nop
+    br label %whileConditional
+mergeLoop:
+    Nop
+    nop
+
+
+*/
+    llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
+
+    llvm::BasicBlock* condBlock = llvm::BasicBlock::Create(context, "whileConditional", currentFunction);
+    llvm::BasicBlock* bodyBlock = llvm::BasicBlock::Create(context, "whileBody", currentFunction);
+    llvm::BasicBlock* mergeBlock = llvm::BasicBlock::Create(context, "whileMerge", currentFunction);
+
+    builder.CreateBr(condBlock); // jump to the conditional block
+
+    // build cond block
+    builder.SetInsertPoint(condBlock);
+    llvm::Value* conditional = generateExpression(*(definition->expression));
+    llvm::Value* returnValue = builder.CreateCondBr(conditional, bodyBlock, mergeBlock); // if conditional, jump to then block, else jump to merge block
+    
+    // build body block
+    builder.SetInsertPoint(bodyBlock);
+    for (const auto& statement : definition->body) {
+        if (currentBlockIsTerminated()) {
+            break;
+        }
+        generateStatement(*statement);
+    }
+    builder.CreateBr(condBlock);
+
+    builder.SetInsertPoint(mergeBlock);
+    return returnValue;
+}
+
+
 llvm::Value* lumen::detail::CodeGenerator::generateIfElse(const IfElseStatement* definition) {
     llvm::Value* conditional = generateExpression(*(definition->expression));
     llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();

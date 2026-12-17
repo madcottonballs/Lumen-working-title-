@@ -51,6 +51,7 @@ private:
     llvm::Value* generateTypeOf(const Expression& expression);
     llvm::Value* generateIf(const IfStatement* definition);
     llvm::Value* generateIfElse(const IfElseStatement* definition);
+    llvm::Value* generateWhile(const WhileStatement* definition);
 };
 
 } // namespace lumen::detail

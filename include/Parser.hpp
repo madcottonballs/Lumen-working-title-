@@ -41,6 +41,7 @@ private:
     std::unique_ptr<Statement> parseReturnStatement();
     std::unique_ptr<Statement> parseIfStatement();
     std::unique_ptr<Statement> parseNopStatement();
+    std::unique_ptr<Statement> parseWhileStatement();
 
 public:
     explicit Parser(std::vector<Token> tokens);

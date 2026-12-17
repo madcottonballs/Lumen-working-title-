@@ -352,6 +352,19 @@ public:
         arguments(std::move(arguments)) {}
 };
 
+class WhileStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+    std::vector<std::unique_ptr<Statement>> body;
+
+    explicit WhileStatement(
+        std::unique_ptr<Expression> expression, std::vector<std::unique_ptr<Statement>> body
+    )
+        : expression(std::move(expression)),
+         body(std::move(body)) {}
+};
+
+
 // ============================================================
 // EXPRESSION NODES
 // ============================================================

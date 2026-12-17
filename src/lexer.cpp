@@ -58,6 +58,8 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "return") {
         tokens.emplace_back(TokenType::Return, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "while") {
+        tokens.emplace_back(TokenType::While, tokenBeingBuilt);
 //========================================= Type ref's =========================================
     } else if ( // type ref --- UPDATE WHEN NEW TYPES ARE INTRODUCED
         tokenBeingBuilt == "i8" ||

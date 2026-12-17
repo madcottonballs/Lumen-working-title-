@@ -311,7 +311,7 @@ std::unique_ptr<Statement> Parser::parseStatement() {
     }
 
     if (check(TokenType::Identifier) && position + 1 < tokens.size() &&
-        tokens[position + 1].type == TokenType::Equal) {
+        tokens[position + 1].type == TokenType::Assign) {
         return parseReassignStatement();
     }
 
@@ -325,6 +325,10 @@ std::unique_ptr<Statement> Parser::parseStatement() {
 
     if (check(TokenType::Nop)) {
         return parseNopStatement();
+    }
+    
+    if (check(TokenType::While)) {
+        return parseWhileStatement();
     }
     
     // Otherwise, treat it as an expression statement.
@@ -489,6 +493,44 @@ std::unique_ptr<Statement> Parser::parseIfStatement() { // correct syntax: if |B
     }
 
 }
+
+std::unique_ptr<Statement> Parser::parseWhileStatement() { // correct syntax: while |bool| { };
+
+    advance(); // Consume 'if'.
+
+    auto expression = parseAddition(); // Parse the expression
+
+    if (!match(TokenType::LeftCurly)) {
+        parserError("Expected opening curly bracket after Bool in a while statement.");
+    }
+
+    // find closing curly bracket for while body
+    std::vector<std::unique_ptr<Statement>> body;
+    int nested = 1;
+    while (true) {
+        if (position >= tokens.size()) {
+            parserError("Expected '}' after if body.");
+        }
+        if (check(TokenType::LeftCurly)) {
+            nested++;
+        }
+        if (check(TokenType::RightCurly)) {
+            nested--;
+            if (nested == 0) {
+                break;
+            }
+        }
+        body.push_back(parseStatement());
+    }
+
+    advance(); // consume the closing curly bracket
+    
+    return std::make_unique<WhileStatement>(
+            std::move(expression),
+            std::move(body)
+        );
+    }
+
 
 std::unique_ptr<Statement> Parser::parseFunctionDef() { // correct syntax: def Identifier(TypeRef Identifier, TypeRef Identifier) -> TypeRef;
 
