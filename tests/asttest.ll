@@ -12,18 +12,18 @@ entry:
 
 whileConditional:                                 ; preds = %whileBody, %entry
   %i1 = load i32, ptr %i, align 4
-  %intLessTmp = icmp slt i32 %i1, 10
+  %intLessTmp = icmp slt i32 %i1, 1000000000
   br i1 %intLessTmp, label %whileBody, label %whileMerge
 
 whileBody:                                        ; preds = %whileConditional
-  %i2 = load i32, ptr %i, align 4
-  %printresult = call i32 (ptr, ...) @printf(ptr @format, i32 %i2)
-  %i3 = load i32, ptr %i, align 4
-  %addtmp = add i32 %i3, 1
-  store i32 %addtmp, ptr %i, align 4
+  %tempValOfVar = load i32, ptr %i, align 4
+  %comaddtmp = add i32 %tempValOfVar, 1
+  store i32 %comaddtmp, ptr %i, align 4
   br label %whileConditional
 
 whileMerge:                                       ; preds = %whileConditional
+  %i2 = load i32, ptr %i, align 4
+  %printresult = call i32 (ptr, ...) @printf(ptr @format, i32 %i2)
   ret i32 0
 }
 

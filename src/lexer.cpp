@@ -42,6 +42,14 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::GtrOrEq, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "<=") {
         tokens.emplace_back(TokenType::LessOrEq, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "+=") {
+        tokens.emplace_back(TokenType::CompoundAdd, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "-=") {
+        tokens.emplace_back(TokenType::CompoundSub, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "*=") {
+        tokens.emplace_back(TokenType::CompoundMult, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "/=") {
+        tokens.emplace_back(TokenType::CompoundDiv, tokenBeingBuilt);
 //========================================= Boolean operators =========================================
     } else if (tokenBeingBuilt == "and") {
         tokens.emplace_back(TokenType::And, tokenBeingBuilt);
@@ -268,6 +276,18 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                     tokens.pop_back(); // remove the last token from the tokens vector
                 } else if (lastTokensType == TokenType::Less) { // if the last token was a <, change the token being built to be the LessOrEq oper, which is then turned into a proper token later
                     tokenBeingBuilt = "<=";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else if (lastTokensType == TokenType::Plus) { // if the last token was a +, change the token being built to be the CompoundAdd oper, which is then turned into a proper token later
+                    tokenBeingBuilt = "+=";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else if (lastTokensType == TokenType::Minus) { // if the last token was a -, change the token being built to be the CompoundSub oper, which is then turned into a proper token later
+                    tokenBeingBuilt = "-=";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else if (lastTokensType == TokenType::Star) { // if the last token was a *, change the token being built to be the CompoundMult oper, which is then turned into a proper token later
+                    tokenBeingBuilt = "*=";
+                    tokens.pop_back(); // remove the last token from the tokens vector
+                } else if (lastTokensType == TokenType::Slash) { // if the last token was a /, change the token being built to be the CompoundDiv oper, which is then turned into a proper token later
+                    tokenBeingBuilt = "/=";
                     tokens.pop_back(); // remove the last token from the tokens vector
                 } else {
                     tokens.emplace_back(TokenType::Assign, "=");

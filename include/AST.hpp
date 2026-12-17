@@ -249,6 +249,60 @@ public:
           newValue(std::move(newValue)) {}
 };
 
+class CompoundAdd : public Statement {
+public:
+    std::string name;
+    std::unique_ptr<Expression> newValue;
+
+    CompoundAdd(
+        std::string name,
+        std::unique_ptr<Expression> newValue
+    )
+        : name(std::move(name)),
+          newValue(std::move(newValue)) {}
+};
+
+class CompoundSub : public Statement {
+public:
+    std::string name;
+    std::unique_ptr<Expression> newValue;
+
+    CompoundSub(
+        std::string name,
+        std::unique_ptr<Expression> newValue
+    )
+        : name(std::move(name)),
+          newValue(std::move(newValue)) {}
+};
+
+class CompoundMul : public Statement {
+public:
+    std::string name;
+    std::unique_ptr<Expression> newValue;
+
+    CompoundMul(
+        std::string name,
+        std::unique_ptr<Expression> newValue
+    )
+        : name(std::move(name)),
+          newValue(std::move(newValue)) {}
+};
+
+class CompoundDiv : public Statement {
+public:
+    std::string name;
+    std::unique_ptr<Expression> newValue;
+
+    CompoundDiv(
+        std::string name,
+        std::unique_ptr<Expression> newValue
+    )
+        : name(std::move(name)),
+          newValue(std::move(newValue)) {}
+};
+
+
+
 
 // Represents a print statement.
 //

@@ -1,12 +1,14 @@
-def example() -> i32 {
-    let i = 0;
-    while i < 1000000000 {
-        //print(i);
-        i = i + 1;
-    }
-    print(i);
+let x = 10;
+print(x); // 10
 
-    return(0);
-}
+x += 1;
+print(x); // 11
 
-example();
+x -= 2;
+print(x); // 9
+
+x *= 2; // 18
+print(x);
+
+x /= 3; // 6
+print(x);

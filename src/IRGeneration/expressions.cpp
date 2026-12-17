@@ -316,18 +316,11 @@ llvm::Value* lumen::detail::CodeGenerator::generateBinaryExpression(const Binary
             throw std::runtime_error("arithmetic operators require numbers");
         }
 
-        // If either side is floating-point, do the whole operation as double.
-        // This lets expressions such as 2 + 3.5 work without an explicit cast.
-        const bool useFloatingPoint = leftIsFloat || rightIsFloat;
+        const bool useFloatingPoint = leftIsFloat && rightIsFloat;
+        if (leftIsFloat != rightIsFloat) {
+            throw std::runtime_error("Either the lhs or rhs of a arithmatic operation is a float where an integer is expected.");
+        }
         if (useFloatingPoint) {
-            // SIToFP means "signed integer to floating point". Convert only
-            // the integer side; the floating-point side is already a double.
-            if (!leftIsFloat) {
-                left = builder.CreateSIToFP(left, builder.getDoubleTy(), "inttofp");
-            }
-            if (!rightIsFloat) {
-                right = builder.CreateSIToFP(right, builder.getDoubleTy(), "inttofp");
-            }
 
             // LLVM has separate arithmetic instructions for doubles. "F" in
             // FAdd/FSub/FMul/FDiv means floating point. The final string is a

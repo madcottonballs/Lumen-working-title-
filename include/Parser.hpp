@@ -43,6 +43,8 @@ private:
     std::unique_ptr<Statement> parseNopStatement();
     std::unique_ptr<Statement> parseWhileStatement();
 
+    std::unique_ptr<Statement> parseCompoundStatement(std::string operation);
+
 public:
     explicit Parser(std::vector<Token> tokens);
     std::unique_ptr<Program> parse();

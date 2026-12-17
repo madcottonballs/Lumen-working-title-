@@ -41,12 +41,17 @@ enum class TokenType {
     Equal,
     Dot,
     Arrow,
-    Comma,
+    
     Greater,
     Less,
     GtrOrEq,
     LessOrEq,
     NotEq,
+
+    CompoundAdd,
+    CompoundSub,
+    CompoundMult,
+    CompoundDiv,
 
     // Punctuation
     Semicolon,
@@ -55,6 +60,7 @@ enum class TokenType {
     LeftCurly,
     RightCurly,
     Exclaim,
+    Comma,
 
     // Special
     EndOfFile,

@@ -315,6 +315,26 @@ std::unique_ptr<Statement> Parser::parseStatement() {
         return parseReassignStatement();
     }
 
+    if (check(TokenType::Identifier) && position + 1 < tokens.size() &&
+        tokens[position + 1].type == TokenType::CompoundAdd) {
+        return parseCompoundStatement("add");
+    }
+
+    if (check(TokenType::Identifier) && position + 1 < tokens.size() &&
+        tokens[position + 1].type == TokenType::CompoundSub) {
+        return parseCompoundStatement("sub");
+    }
+
+    if (check(TokenType::Identifier) && position + 1 < tokens.size() &&
+        tokens[position + 1].type == TokenType::CompoundMult) {
+        return parseCompoundStatement("mult");
+    }
+
+    if (check(TokenType::Identifier) && position + 1 < tokens.size() &&
+        tokens[position + 1].type == TokenType::CompoundDiv) {
+        return parseCompoundStatement("div");
+    }
+
     if (check(TokenType::Def)) {
         return parseFunctionDef();
     }
@@ -395,6 +415,58 @@ std::unique_ptr<Statement> Parser::parseReassignStatement() { // correct syntax:
         std::move(newValue)
     ); // Packages the variable name and newValue into a VariableReassignment statement.
 }
+
+std::unique_ptr<Statement> Parser::parseCompoundStatement(std::string operation) { // correct syntax: name += expression;
+    
+    if (!check(TokenType::Identifier)) { // checks but doesnt consume
+        parserError("Expected variable name for a compound statement");
+    }
+
+    std::string name = currentToken().value;
+
+    advance(); // consumes the variable name token
+
+    if (operation == "add") {
+        if (!match(TokenType::CompoundAdd)) {
+            parserError("Expected '+=' after variable name.");
+        }
+    } else if (operation == "sub") {
+        if (!match(TokenType::CompoundSub)) {
+            parserError("Expected '-=' after variable name.");
+        }
+    } else if (operation == "mult") {
+        if (!match(TokenType::CompoundMult)) {
+            parserError("Expected '*=' after variable name.");
+        }
+    } else if (operation == "div") {
+        if (!match(TokenType::CompoundDiv)) {
+            parserError("Expected '/=' after variable name.");
+        }
+    } else {
+        parserError("Valid operations are add, sub, mult, and div");
+    }
+
+
+    auto newValue = parseAddition(); // Parse the expression that is the newvalue for the variable.
+
+    if (!match(TokenType::Semicolon)) {
+        parserError("Expected ';' after variable declaration.");
+    }
+
+    if (operation == "add") {
+        return std::make_unique<CompoundAdd>(name, std::move(newValue)); 
+    } else if (operation == "sub") {
+        return std::make_unique<CompoundSub>(name, std::move(newValue)); 
+    } else if (operation == "mult") {
+        return std::make_unique<CompoundMul>(name, std::move(newValue)); 
+    } else if (operation == "div") {
+        return std::make_unique<CompoundDiv>(name, std::move(newValue)); 
+    } else {
+        parserError("Valid operations are add, sub, mult, and div");
+    }
+
+}
+
 // Parses: print expression;
 std::unique_ptr<Statement> Parser::parsePrintStatement() { // correct syntax: print(expression);
 
@@ -531,7 +603,6 @@ std::unique_ptr<Statement> Parser::parseWhileStatement() { // correct syntax: wh
         );
     }
 
-
 std::unique_ptr<Statement> Parser::parseFunctionDef() { // correct syntax: def Identifier(TypeRef Identifier, TypeRef Identifier) -> TypeRef;
 
     advance(); // Consume 'def'.
@@ -663,9 +734,7 @@ std::unique_ptr<Statement> Parser::parseExitStatement() { // correct syntax: exi
 }
 
 std::unique_ptr<Statement> Parser::parseNopStatement() { // correct syntax: nop
-
     advance(); // Consume 'nop'.
-
     return std::make_unique<NopStatement>(); 
 }
 

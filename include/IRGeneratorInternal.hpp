@@ -49,9 +49,16 @@ private:
     llvm::Function* declareFunction(const FunctionDecStatement& definition);
     void generateFunctionBody(const FunctionDecStatement& definition);
     llvm::Value* generateTypeOf(const Expression& expression);
+    
     llvm::Value* generateIf(const IfStatement* definition);
     llvm::Value* generateIfElse(const IfElseStatement* definition);
     llvm::Value* generateWhile(const WhileStatement* definition);
+    
+    llvm::Value* generateCompound(
+        const std::string& variableName,
+        const Expression& rhsExpression,
+        std::string operation
+    );
 };
 
 } // namespace lumen::detail

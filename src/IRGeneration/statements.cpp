@@ -51,6 +51,30 @@ llvm::Value* lumen::detail::CodeGenerator::generateStatement(const Statement& st
         return nullptr;
     }
 
+    if (const auto* comadd = // compound add
+            dynamic_cast<const CompoundAdd*>(&statement)) {
+        
+        return generateCompound(comadd->name, *comadd->newValue, "add");
+    }
+
+    if (const auto* comsub =
+            dynamic_cast<const CompoundSub*>(&statement)) {
+        
+        return generateCompound(comsub->name, *comsub->newValue, "sub");
+    }
+
+    if (const auto* commul =
+            dynamic_cast<const CompoundMul*>(&statement)) {
+        
+        return generateCompound(commul->name, *commul->newValue, "mult");
+    }
+
+    if (const auto* comdiv =
+            dynamic_cast<const CompoundDiv*>(&statement)) {
+        
+        return generateCompound(comdiv->name, *comdiv->newValue, "div");
+    }
+
 
     if (const auto* print = dynamic_cast<const PrintStatement*>(&statement)) {
         // Keep the print-specific details in a helper so statement
@@ -127,3 +151,64 @@ llvm::Value* lumen::detail::CodeGenerator::generateStatement(const Statement& st
     // kinds from being accidentally ignored.
     throw std::runtime_error("unsupported statement in LLVM IR generator");
 }
+
+llvm::Value* lumen::detail::CodeGenerator::generateCompound(
+    const std::string& variableName,
+    const Expression& rhsExpression,
+    std::string operation
+) {
+    llvm::Value* combined;
+    auto locationOfVarNameInHash = variables.find(variableName);
+    if (locationOfVarNameInHash == variables.end()) {
+        throw std::runtime_error(
+            "variable '" + variableName + "' was attempted to be compound updated, but was not declared in this scope"
+        );
+    }
+
+    llvm::Value* rhs = generateExpression(rhsExpression);
+
+    llvm::AllocaInst* slot = locationOfVarNameInHash->second;
+    if (rhs->getType() != slot->getAllocatedType()) {
+        throw std::runtime_error(
+            "cannot assign a value of a different type to variable '" +
+            variableName + "'"
+        );
+    }
+
+    llvm::Value* valOfVar = builder.CreateLoad(slot->getAllocatedType(), slot, "tempValOfVar"); // load the value of the variable into a reg
+
+    bool varIsInteger = slot->getAllocatedType()->isIntegerTy();
+    bool varIsFloat = slot->getAllocatedType()->isFloatingPointTy();
+    if (varIsInteger) {
+        if (operation == "add") {
+            combined = builder.CreateAdd(valOfVar, rhs, "comaddtmp");                     // add the rhs to the valOfVar
+        } else if (operation == "sub") {
+            combined = builder.CreateSub(valOfVar, rhs, "comsubtmp");                     // sub the rhs to the valOfVar
+        } else if (operation == "mult") {
+            combined = builder.CreateMul(valOfVar, rhs, "commultmp");                     // mul the rhs to the valOfVar
+        } else if (operation == "div") {
+            combined = builder.CreateSDiv(valOfVar, rhs, "comdivtmp");                     // div the rhs to the valOfVar
+        } else {
+            throw std::runtime_error("Tried to generate a compound '" + operation + "' instruction. Only available types are add, sub, mult, and div. Check statements.cpp generateCompound()");
+        }
+    } else if (varIsFloat) {
+        if (operation == "add") {
+            combined = builder.CreateFAdd(valOfVar, rhs, "comaddtmp");                     // add the rhs to the valOfVar
+        } else if (operation == "sub") {
+            combined = builder.CreateFSub(valOfVar, rhs, "comsubtmp");                     // sub the rhs to the valOfVar
+        } else if (operation == "mult") {
+            combined = builder.CreateFMul(valOfVar, rhs, "commultmp");                     // mul the rhs to the valOfVar
+        } else if (operation == "div") {
+            combined = builder.CreateFDiv(valOfVar, rhs, "comdivtmp");                     // div the rhs to the valOfVar
+        } else {
+            throw std::runtime_error("Tried to generate a compound '" + operation + "' instruction. Only available types are add, sub, mult, and div. Check statements.cpp generateCompound()");
+        }
+    } else {
+        throw std::runtime_error("Variable is not an integer or float, but compound statements require numeric values.");
+    }
+
+    builder.CreateStore(combined, slot);                                                        // store the combined value in the variable
+    return combined;
+}
+
+
