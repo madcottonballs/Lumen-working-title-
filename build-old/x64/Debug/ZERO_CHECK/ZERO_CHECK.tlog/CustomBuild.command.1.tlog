@@ -1,0 +1,10 @@
+^D:\PROGRAMS\C\C++\LUMEN\BUILD\CMAKEFILES\497EE89D88EF0E1FB69C7FDCD9159D3D\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SD:/Programs/C/C++/Lumen -BD:/Programs/C/C++/Lumen/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file D:/Programs/C/C++/Lumen/build/Lumen.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

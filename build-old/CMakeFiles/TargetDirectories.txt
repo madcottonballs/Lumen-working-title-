@@ -1,0 +1,8 @@
+D:/Programs/C/C++/Lumen/build/CMakeFiles/intrinsics_gen.dir
+D:/Programs/C/C++/Lumen/build/CMakeFiles/vt_gen.dir
+D:/Programs/C/C++/Lumen/build/CMakeFiles/omp_gen.dir
+D:/Programs/C/C++/Lumen/build/CMakeFiles/acc_gen.dir
+D:/Programs/C/C++/Lumen/build/CMakeFiles/target_parser_gen.dir
+D:/Programs/C/C++/Lumen/build/CMakeFiles/lumen.dir
+D:/Programs/C/C++/Lumen/build/CMakeFiles/ALL_BUILD.dir
+D:/Programs/C/C++/Lumen/build/CMakeFiles/ZERO_CHECK.dir

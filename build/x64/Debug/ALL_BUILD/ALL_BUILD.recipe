@@ -2,13 +2,13 @@
 <Project>
   <ProjectOutputs>
     <ProjectOutput>
-      <FullPath>D:\Programs\C\C++\Lumen\build\x64\Debug\ZERO_CHECK</FullPath>
+      <FullPath>D:\Programs\C\C++\Rabil\build\x64\Debug\ZERO_CHECK</FullPath>
     </ProjectOutput>
     <ProjectOutput>
-      <FullPath>D:\Programs\C\C++\Lumen\build\Debug\lumen.exe</FullPath>
+      <FullPath>D:\Programs\C\C++\Rabil\build\Debug\rabil.exe</FullPath>
     </ProjectOutput>
     <ProjectOutput>
-      <FullPath>D:\Programs\C\C++\Lumen\build\x64\Debug\ALL_BUILD</FullPath>
+      <FullPath>D:\Programs\C\C++\Rabil\build\x64\Debug\ALL_BUILD</FullPath>
     </ProjectOutput>
   </ProjectOutputs>
   <ContentFiles />

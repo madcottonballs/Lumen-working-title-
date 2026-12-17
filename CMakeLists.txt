@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(Lumen LANGUAGES CXX)
+project(Rabil LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,26 +16,26 @@ find_package(LLVM REQUIRED CONFIG)
 
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
 
-add_executable(lumen
+add_executable(rabil
     src/main.cpp
     src/Lexer.cpp
     src/Parser.cpp
-    # Each .cpp is compiled and linked into the lumen executable.
+    # Each .cpp is compiled and linked into the rabil executable.
     src/IRGeneration/IRGenerator.cpp
     src/IRGeneration/expressions.cpp
     src/IRGeneration/statements.cpp
     src/IRGeneration/controlFlow.cpp
 )
 
-target_include_directories(lumen SYSTEM PRIVATE
+target_include_directories(rabil SYSTEM PRIVATE
     ${LLVM_INCLUDE_DIRS}
 )
 
-target_include_directories(lumen PRIVATE
+target_include_directories(rabil PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_compile_definitions(lumen PRIVATE
+target_compile_definitions(rabil PRIVATE
     ${LLVM_DEFINITIONS}
 )
 
@@ -52,13 +52,13 @@ llvm_map_components_to_libnames(
     Demangle
 )
 # Tell the linker where LLVM's .lib/.a files are stored, then link them.
-target_link_directories(lumen PRIVATE ${LLVM_LIBRARY_DIRS})
-target_link_libraries(lumen PRIVATE ${LLVM_LIBRARIES})
+target_link_directories(rabil PRIVATE ${LLVM_LIBRARY_DIRS})
+target_link_libraries(rabil PRIVATE ${LLVM_LIBRARIES})
 
 if(WIN32)
     # These are operating-system libraries required by this Windows LLVM
     # distribution's Support library. They are intentionally Windows-only.
-    target_link_libraries(lumen PRIVATE
+    target_link_libraries(rabil PRIVATE
         psapi
         shell32
         ole32

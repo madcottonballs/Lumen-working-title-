@@ -1,6 +1,6 @@
-^D:\PROGRAMS\C\C++\LUMEN\CMAKELISTS.TXT
+^D:\PROGRAMS\C\C++\RABIL\CMAKELISTS.TXT
 setlocal
-"C:\Program Files\CMake\bin\cmake.exe" -SD:/Programs/C/C++/Lumen -BD:/Programs/C/C++/Lumen/build --check-stamp-file D:/Programs/C/C++/Lumen/build/CMakeFiles/generate.stamp
+"C:\Program Files\CMake\bin\cmake.exe" -SD:/Programs/C/C++/Rabil -BD:/Programs/C/C++/Rabil/build --check-stamp-file D:/Programs/C/C++/Rabil/build/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone

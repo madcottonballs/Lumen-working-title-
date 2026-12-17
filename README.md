@@ -1,12 +1,12 @@
-Lumen is the working title for this project. 
+Rabil is the working title for this project. 
 Development started on December 1st, 2026. 
 This is an LLVM compiler written in C++.
 
-How to compile Lumen compiler:
-    From the Lumen top directory, call "cmake --build build"
+How to compile Rabil compiler:
+    From the Rabil top directory, call "cmake --build build"
     
-How to compile Lumen files:
-    The syntax to test during development is ".\build\Debug\lumen.exe --emit-exe (origin filename).lum (output filename).exe"
+How to compile Rabil files:
+    The syntax to test during development is ".\build\Debug\rabil.exe --emit-exe (origin filename).rab (output filename).exe"
 
 To toggle inline suggestions, go to View > command palatte > search "inline suggestions"
 
@@ -15,15 +15,15 @@ Need to implement:
 
 LLVM IR generation:
     Build with "cmake --build build --config Debug"
-    Generate IR with ".\build\Debug\lumen.exe --emit-ir (filename)"
+    Generate IR with ".\build\Debug\rabil.exe --emit-ir (filename)"
 
     By default, this writes a .ll file beside the source file. For example:
-        ".\build\Debug\lumen.exe --emit-ir .\tests\asttest.lum"
-        creates ".\tests\asttest.ll"
+        ".\build\Debug\rabil.exe --emit-ir .\tests\test.rab"
+        creates ".\tests\test.ll"
     To choose a different output path, add it after the source filename:
-        ".\build\Debug\lumen.exe --emit-ir .\tests\asttest.lum output.ll"
+        ".\build\Debug\rabil.exe --emit-ir .\tests\test.rab output.ll"
     To print IR in the terminal instead, use "-" as the output path:
-        ".\build\Debug\lumen.exe --emit-ir .\tests\asttest.lum -"
+        ".\build\Debug\rabil.exe --emit-ir .\tests\test.rab -"
     This first backend supports integer and floating-point arithmetic,
     immutable let declarations, printing numbers and strings, and exit(...).
 
@@ -33,9 +33,9 @@ LLVM IR notes:
 quick debug commands:
 
 cmake --build build (compiles the compiler)
-.\build\Debug\lumen.exe --emit-exe "tests/asttest.lum" "tests/asttest.exe" (uses Lumen compiler to compile a test program to an exe)
-.\build\Debug\lumen.exe --emit-ir "tests/asttest.lum" "tests/asttest.ll" (uses Lumen compiler to compile a test program to the llvm ir)
-.\tests/asttest.exe (runs the generated test exe)
+.\build\Debug\rabil.exe --emit-exe "tests/test.rab" "tests/test.exe" (uses Rabil compiler to compile a test program to an exe)
+.\build\Debug\rabil.exe --emit-ir "tests/test.rab" "tests/test.ll" (uses Rabil compiler to compile a test program to the llvm ir)
+.\tests/test.exe (runs the generated test exe)
 
 Arithmatic between integers and floats is valid. Weakly typed.
 Support for unsigned integers has been removed because they are not supported in LLVM IR. Use signed integers instead.
@@ -114,6 +114,15 @@ operators:
         Returns a boolean.
     not |bool|
         Inverts the boolean. Returns a boolean. Input Bool must be a Bool or an error will occur.
+    |variable| += |numeric value|;
+        Adds the numeric value to the variable. Types must match.
+    |variable| -= |numeric value|;
+        Subtracts the numeric value from the variable. Types must match.
+    |variable| *= |numeric value|;
+        Multiplies the variable by the numeric value. Types must match.
+    |variable| /= |numeric value|;
+        Divides the variable by the numeric value. Types must match.
+
 
 
 comments:
