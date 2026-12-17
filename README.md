@@ -38,6 +38,17 @@ cmake --build build (compiles the compiler)
 .\tests/asttest.exe (runs the generated test exe)
 
 Arithmatic between integers and floats is valid. Weakly typed.
+Support for unsigned integers has been removed because they are not supported in LLVM IR. Use signed integers instead.
+
+types:
+    i8: 8-bit signed integer
+    i16: 16-bit signed integer
+    i32: 32-bit signed integer
+    i64: 64-bit signed integer
+    float: 64-bit decimal number
+    bool: boolean value, true or false
+    string: Characters stringed together
+    typeRef: A reference to a type. Used for function arguments and return types.
 
 statements:
     typeOf(|value|):
@@ -70,6 +81,8 @@ statements:
     if |Bool| { |thenBlock| } else { |elseBlock| }
         If the Bool is true, execute the thenBlock. If not, execute the elseBlock.
         If-Else blocks cannot be chained. There is no "else if" statement. Use nested if-else statements instead.
+    nop;
+        Does nothing, equivalent to pass in Python.
 operators:
     |value| == |value|
         Checks if the values have the same value and same type.
@@ -103,7 +116,22 @@ operators:
         Inverts the boolean. Returns a boolean. Input Bool must be a Bool or an error will occur.
 
 
-commennts:
+comments:
     //: Opens a single-line comment that terminates at the newline
     /*: begins a multi-line comment
     */: ends a multi-line comment
+
+Things needed to be added:
+    new(|typeRef|);
+    insert |Identifier| as |Identifier|;
+    The null type
+    Support for strings in the equal as well as not equal operators
+    Add the stringlib library
+    Add format(|string|, |vec<string>|)
+    Add homogeneous vectors
+    Add vector literal parsing
+    Add vector type
+    While loops
+    Do loops
+    Break statement
+    Cmd function expression

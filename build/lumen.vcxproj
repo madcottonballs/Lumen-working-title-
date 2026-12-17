@@ -375,7 +375,10 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="D:\Programs\C\C++\Lumen\src\main.cpp" />
     <ClCompile Include="D:\Programs\C\C++\Lumen\src\Lexer.cpp" />
     <ClCompile Include="D:\Programs\C\C++\Lumen\src\Parser.cpp" />
-    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGenerator.cpp" />
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\IRGenerator.cpp" />
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\expressions.cpp" />
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\statements.cpp" />
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\controlFlow.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

@@ -65,9 +65,6 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
             return std::make_unique<BoolLiteral>(0);
         }
     }
-    if (match(TokenType::Input)) {
-        return parseInputExpression();
-    }
     if (match(TokenType::i8)) {
         const Token& token = tokens[position - 1];
         return std::make_unique<i8Literal>(
@@ -89,30 +86,6 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
     if (match(TokenType::i64)) {
         const Token& token = tokens[position - 1];
         return std::make_unique<i64Literal>(
-            std::stoll(token.value)
-        );
-    }
-    if (match(TokenType::u8)) {
-        const Token& token = tokens[position - 1];
-        return std::make_unique<u8Literal>(
-            std::stoll(token.value)
-        );
-    }
-    if (match(TokenType::u16)) {
-        const Token& token = tokens[position - 1];
-        return std::make_unique<u16Literal>(
-            std::stoll(token.value)
-        );
-    }
-    if (match(TokenType::u32)) {
-        const Token& token = tokens[position - 1];
-        return std::make_unique<u32Literal>(
-            std::stoll(token.value)
-        );
-    }
-    if (match(TokenType::u64)) {
-        const Token& token = tokens[position - 1];
-        return std::make_unique<u64Literal>(
             std::stoll(token.value)
         );
     }
@@ -145,6 +118,9 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
         return parseTypeOfExpression();
     }
 
+    if (match(TokenType::Input)) {
+        return parseInputExpression();
+    }
     if (match(TokenType::Arrow)) {
         return parseArrowExpression();
     }
@@ -161,7 +137,7 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
 
     parserError("Expected an expression.");
 }
-
+// ============================================= Parse expressions helpers ============================================= 
 std::unique_ptr<Expression> Parser::parseFunctionCall(std::string functionName) {
     match(TokenType::LeftParen);
     std::vector<std::unique_ptr<Expression>> arguments;
@@ -233,7 +209,6 @@ std::unique_ptr<Expression> Parser::parseArrowExpression() { // [expression] -> 
         std::move(expression), destinationType
     );
 }
-
 
 // Unary minus.
 std::unique_ptr<Expression> Parser::parseUnary() {
@@ -314,7 +289,7 @@ std::unique_ptr<Expression> Parser::parseAddition() {
     return left;
 }
 
-// ---------------- STATEMENT PARSING ----------------
+// ============================================= STATEMENT PARSING ============================================= 
 
 // Chooses which statement parser to use.
 std::unique_ptr<Statement> Parser::parseStatement() {
@@ -345,7 +320,11 @@ std::unique_ptr<Statement> Parser::parseStatement() {
     }
 
     if (check(TokenType::If)) {
-        return parseIfStatement();
+        return parseIfStatement(); // also parses the else branch if it exists
+    }
+
+    if (check(TokenType::Nop)) {
+        return parseNopStatement();
     }
     
     // Otherwise, treat it as an expression statement.
@@ -511,7 +490,6 @@ std::unique_ptr<Statement> Parser::parseIfStatement() { // correct syntax: if |B
 
 }
 
-
 std::unique_ptr<Statement> Parser::parseFunctionDef() { // correct syntax: def Identifier(TypeRef Identifier, TypeRef Identifier) -> TypeRef;
 
     advance(); // Consume 'def'.
@@ -619,7 +597,6 @@ std::unique_ptr<Statement> Parser::parseReturnStatement() {
     return std::make_unique<ReturnStatement>(std::move(expression));
 }
 
-
 std::unique_ptr<Statement> Parser::parseExitStatement() { // correct syntax: exit(expression)
 
     advance(); // Consume 'exit'.
@@ -643,6 +620,13 @@ std::unique_ptr<Statement> Parser::parseExitStatement() { // correct syntax: exi
     );
 }
 
+std::unique_ptr<Statement> Parser::parseNopStatement() { // correct syntax: nop
+
+    advance(); // Consume 'nop'.
+
+    return std::make_unique<NopStatement>(); 
+}
+
 // ---------------- PROGRAM PARSING ----------------
 
 // Parses statements until the token stream is exhausted.
@@ -651,7 +635,6 @@ std::unique_ptr<Program> Parser::parse() {
     auto program = std::make_unique<Program>();
 
     while (position < tokens.size()) {
-
         program->statements.push_back(parseStatement());
     }
 

@@ -11,11 +11,14 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
     if (tokenBeingBuilt == "") {
         return tokens;
     }
-
-    if (containsOnlyDigits(tokenBeingBuilt)) {
+//========================================= Literals =========================================
+    if (containsOnlyDigits(tokenBeingBuilt)) {                                              // int literal
         tokens.emplace_back(TokenType::i32, tokenBeingBuilt);
-    } else if (containsOnlyDigitsOrDots(tokenBeingBuilt) && containsDot(tokenBeingBuilt)) {
+    } else if (containsOnlyDigitsOrDots(tokenBeingBuilt) && containsDot(tokenBeingBuilt)) { // float literal
         tokens.emplace_back(TokenType::Float, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "true" || tokenBeingBuilt == "false") {
+        tokens.emplace_back(TokenType::Bool, tokenBeingBuilt);
+//========================================= Keywords =========================================
     } else if (tokenBeingBuilt == "let") {
         tokens.emplace_back(TokenType::Let, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "print") {
@@ -26,6 +29,9 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::TypeOf, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "input") {
         tokens.emplace_back(TokenType::Input, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "nop") {
+        tokens.emplace_back(TokenType::Nop, tokenBeingBuilt);
+//========================================= Operators =========================================
     } else if (tokenBeingBuilt == "->") {
         tokens.emplace_back(TokenType::Arrow, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "==") {
@@ -36,6 +42,14 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::GtrOrEq, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "<=") {
         tokens.emplace_back(TokenType::LessOrEq, tokenBeingBuilt);
+//========================================= Boolean operators =========================================
+    } else if (tokenBeingBuilt == "and") {
+        tokens.emplace_back(TokenType::And, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "or") {
+        tokens.emplace_back(TokenType::Or, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "not") {
+        tokens.emplace_back(TokenType::Not, tokenBeingBuilt);
+//========================================= Control flow =========================================
     } else if (tokenBeingBuilt == "if") {
         tokens.emplace_back(TokenType::If, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "else") {
@@ -44,30 +58,19 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Def, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "return") {
         tokens.emplace_back(TokenType::Return, tokenBeingBuilt);
-    } else if (tokenBeingBuilt == "and") {
-        tokens.emplace_back(TokenType::And, tokenBeingBuilt);
-    } else if (tokenBeingBuilt == "or") {
-        tokens.emplace_back(TokenType::Or, tokenBeingBuilt);
-    } else if (tokenBeingBuilt == "not") {
-        tokens.emplace_back(TokenType::Not, tokenBeingBuilt);
-    } else if (tokenBeingBuilt == "true" || tokenBeingBuilt == "false") {
-        tokens.emplace_back(TokenType::Bool, tokenBeingBuilt);
-    } else if (
+//========================================= Type ref's =========================================
+    } else if ( // type ref --- UPDATE WHEN NEW TYPES ARE INTRODUCED
         tokenBeingBuilt == "i8" ||
         tokenBeingBuilt == "i16" ||
         tokenBeingBuilt == "i32" ||
         tokenBeingBuilt == "i64" ||
-        tokenBeingBuilt == "u8" ||
-        tokenBeingBuilt == "u16" ||
-        tokenBeingBuilt == "u32" ||
-        tokenBeingBuilt == "u64" ||
         tokenBeingBuilt == "string" ||
         tokenBeingBuilt == "float" || 
         tokenBeingBuilt == "bool") 
         {
         tokens.emplace_back(TokenType::TypeRef, tokenBeingBuilt);
     } else {
-        tokens.emplace_back(TokenType::Identifier, tokenBeingBuilt);
+        tokens.emplace_back(TokenType::Identifier, tokenBeingBuilt);        // default case
     }
     return tokens;
 }

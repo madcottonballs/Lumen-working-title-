@@ -21,7 +21,10 @@ add_executable(lumen
     src/Lexer.cpp
     src/Parser.cpp
     # Each .cpp is compiled and linked into the lumen executable.
-    src/IRGenerator.cpp
+    src/IRGeneration/IRGenerator.cpp
+    src/IRGeneration/expressions.cpp
+    src/IRGeneration/statements.cpp
+    src/IRGeneration/controlFlow.cpp
 )
 
 target_include_directories(lumen SYSTEM PRIVATE

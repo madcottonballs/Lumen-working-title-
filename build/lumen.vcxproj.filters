@@ -10,7 +10,16 @@
     <ClCompile Include="D:\Programs\C\C++\Lumen\src\Parser.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGenerator.cpp">
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\IRGenerator.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\expressions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\statements.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Programs\C\C++\Lumen\src\IRGeneration\controlFlow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

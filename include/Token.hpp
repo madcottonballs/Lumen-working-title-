@@ -28,6 +28,7 @@ enum class TokenType {
     Input,
     If,
     Else,
+    Nop,
 
     // Keywords/Operators
     And,

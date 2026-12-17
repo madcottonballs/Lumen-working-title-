@@ -115,40 +115,6 @@ public:
         : value(value) {}
 };
 
-class u8Literal : public Expression {
-public:
-    std::uint8_t value;
-
-    explicit u8Literal(std::uint8_t value)
-        : value(value) {}
-};
-
-class u16Literal : public Expression {
-public:
-    std::uint16_t value;
-
-    explicit u16Literal(std::uint16_t value)
-        : value(value) {}
-};
-
-class u32Literal : public Expression {
-public:
-    std::uint32_t value;
-
-    explicit u32Literal(std::uint32_t value)
-        : value(value) {}
-};
-
-class u64Literal : public Expression {
-public:
-    std::uint64_t value;
-
-    explicit u64Literal(std::uint64_t value)
-        : value(value) {}
-};
-
-
-
 // Represents a floating-point literal.
 //
 // Example: 3.14
@@ -283,6 +249,41 @@ public:
           newValue(std::move(newValue)) {}
 };
 
+
+// Represents a print statement.
+//
+// Example:
+//     print(x + 10);
+//
+// The expression is what gets printed.
+class PrintStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit PrintStatement(
+        std::unique_ptr<Expression> expression
+    )
+        : expression(std::move(expression)) {}
+};
+
+class ExitStatement : public Statement {
+public:
+    std::unique_ptr<Expression> expression;
+
+    explicit ExitStatement(
+        std::unique_ptr<Expression> expression
+    )
+        : expression(std::move(expression)) {}
+};
+
+class NopStatement : public Statement {
+public:
+    NopStatement() = default;
+};
+
+// ============================================================
+// CONTROL FLOW
+// ============================================================
 class FunctionDecStatement : public Statement {
 public:
     std::string functionName;
@@ -313,18 +314,6 @@ public:
         : expression(std::move(expression)) {}
 };
 
-class FunctionCallExpression : public Expression {
-public:
-    std::string functionName;
-    std::vector<std::unique_ptr<Expression>> arguments;
-
-    FunctionCallExpression(
-        std::string functionName,
-        std::vector<std::unique_ptr<Expression>> arguments
-    ) : functionName(std::move(functionName)),
-        arguments(std::move(arguments)) {}
-};
-
 class IfStatement : public Statement {
 public:
     std::unique_ptr<Expression> expression;
@@ -351,24 +340,21 @@ public:
          Elsebody(std::move(Elsebody)) {}
 };
 
-
-
-
-// Represents a print statement.
-//
-// Example:
-//     print(x + 10);
-//
-// The expression is what gets printed.
-class PrintStatement : public Statement {
+class FunctionCallExpression : public Expression {
 public:
-    std::unique_ptr<Expression> expression;
+    std::string functionName;
+    std::vector<std::unique_ptr<Expression>> arguments;
 
-    explicit PrintStatement(
-        std::unique_ptr<Expression> expression
-    )
-        : expression(std::move(expression)) {}
+    FunctionCallExpression(
+        std::string functionName,
+        std::vector<std::unique_ptr<Expression>> arguments
+    ) : functionName(std::move(functionName)),
+        arguments(std::move(arguments)) {}
 };
+
+// ============================================================
+// EXPRESSION NODES
+// ============================================================
 
 // Represents print(...) when its printf result is used as an expression.
 class PrintExpression : public Expression {
@@ -397,16 +383,6 @@ public:
 };
 
 
-class ExitStatement : public Statement {
-public:
-    std::unique_ptr<Expression> expression;
-
-    explicit ExitStatement(
-        std::unique_ptr<Expression> expression
-    )
-        : expression(std::move(expression)) {}
-};
-
 class InputExpression : public Expression {
 public:
     InputExpression() = default;
@@ -421,6 +397,8 @@ public:
 //
 // This gives us room to support standalone expressions
 // without requiring them to be part of a declaration.
+// Have no idea where this is used but if i delete it it wont compile
+// DO NOT REMOVE
 class ExpressionStatement : public Statement {
 public:
     std::unique_ptr<Expression> expression;
