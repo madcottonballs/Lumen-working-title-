@@ -135,6 +135,20 @@ operators:
         Multiplies the variable by the numeric value. Types must match.
     |variable| /= |numeric value|;
         Divides the variable by the numeric value. Types must match.
+    |numeric value| -> |typeRef|;
+        Converts the numeric value to the type specified by the typeRef.
+        Throws an error if the conversion is not possible.
+
+        If the source numeric value is a smaller bit width than the destination type, the value is sign-extended to fit the destination type. For example. i8 -> i16 loses no data.
+        If the source numeric value is a larger bit width than the destination type, the value is truncated to fit the destination type. For example i16 -> i8 loses data if the value is larger than 127 or smaller than -128.
+
+        Does not work with strings. Int to string conversions will be added to the stringlib library in the future. Only numeric types supported.
+
+        Integer -> bool converts 0 to false and any other integer to true.
+
+        Float -> int truncates the decimal portion of the float and converts it to an integer. For example, 3.14 -> 3. For negative floats, -3.74 -> -3.
+
+        Float -> bool converts 0.0 to false and any other float to true.
 
 
 

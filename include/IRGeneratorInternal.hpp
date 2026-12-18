@@ -42,20 +42,22 @@ private:
     llvm::Value* generateCallExpression(const FunctionCallExpression& call);
     llvm::Value* generateUnaryExpression(const UnaryExpression& unary);
     llvm::Value* generateBinaryExpression(const BinaryExpression& expression);
-    llvm::Value* generateStatement(const Statement& statement);
     llvm::Value* generatePrint(const Expression& expression);
     llvm::Value* generateInputExpression();
-    llvm::Type* getFunctionType(const std::string& name);
+    llvm::Value* generateTypeOf(const Expression& expression);
+    llvm::Value* generateArrowExpression(const ArrowExpression& definition);
+    
     llvm::Function* declareFunction(const FunctionDecStatement& definition);
     void generateFunctionBody(const FunctionDecStatement& definition);
-    llvm::Value* generateTypeOf(const Expression& expression);
-    
+    llvm::Value* generateStatement(const Statement& statement);
     llvm::Value* generateIf(const IfStatement* definition);
     llvm::Value* generateIfElse(const IfElseStatement* definition);
     llvm::Value* generateWhile(const WhileStatement* definition);
     llvm::Value* generateUnCondLoop(const UnCondLoopStatement* definition);
     llvm::Value* generateIterativeLoop(const IterativeLoopStatement* definition);
     llvm::Value* generateSpecifiedLoop(const SpecifiedLoopStatement* definition);
+
+    llvm::Type* getFunctionType(const std::string& name);
     
     llvm::Value* generateCompound(
         const std::string& variableName,

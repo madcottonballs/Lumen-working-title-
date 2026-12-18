@@ -121,10 +121,6 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
     if (match(TokenType::Input)) {
         return parseInputExpression();
     }
-    if (match(TokenType::Arrow)) {
-        return parseArrowExpression();
-    }
-
     if (match(TokenType::LeftParen)) {
         auto expression = parseAddition();
 
@@ -200,10 +196,12 @@ std::unique_ptr<Expression> Parser::parseArrowExpression() { // [expression] -> 
         parserError("Expected arrow operator between expression and a TypeRef");
     }
 
-    if (!match(TokenType::TypeRef)) {
-        parserError("Expected TypeRef between after arrow operator");
+    if (!check(TokenType::TypeRef)) {
+        parserError("Expected TypeRef after arrow operator");
     }
-    const std::string destinationType = tokens[position - 1].value;
+    const std::string destinationType = currentToken().value;
+
+    advance(); // consume typeRef
 
     return std::make_unique<ArrowExpression>(
         std::move(expression), destinationType
@@ -283,6 +281,18 @@ std::unique_ptr<Expression> Parser::parseAddition() {
             std::move(left),
             op,
             std::move(right)
+        );
+    }
+
+    // A cast applies to the expression parsed so far: value -> type.
+    if (match(TokenType::Arrow)) {
+        if (!check(TokenType::TypeRef)) {
+            parserError("Expected TypeRef after arrow operator");
+        }
+        const std::string destinationType = currentToken().value;
+        advance();
+        left = std::make_unique<ArrowExpression>(
+            std::move(left), destinationType
         );
     }
 

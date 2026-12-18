@@ -1,9 +1,4 @@
-def factorial(i32 num) -> i32 {
-    let total = 1;
-    loop i, num times {
-        total *= num - i;
-    }
-    return(total);
-}
-
-print(factorial(15));
+let x = 5 -> float;
+x = 5;
+print(typeOf(x));
+print(x);

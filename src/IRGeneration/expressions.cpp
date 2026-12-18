@@ -130,10 +130,88 @@ llvm::Value* rabil::detail::CodeGenerator::generateExpression(const Expression& 
             return generateBinaryExpression(*binary);
         }
 
+        if (const auto* arrow =
+                dynamic_cast<const ArrowExpression*>(&expression)) {
+            return generateArrowExpression(*arrow);
+        }
+
         // If we add a new AST expression class later, this makes the missing
         // implementation visible instead of producing invalid or empty IR.
         throw std::runtime_error("unsupported expression in LLVM IR generator");
     }
+
+llvm::Value* rabil::detail::CodeGenerator::generateArrowExpression(const ArrowExpression& definition) {
+    llvm::Value* lhs = generateExpression(*(definition.expression));
+    llvm::Value* converted;
+
+    if (lhs->getType()->isIntegerTy()) { // handles the conversions if the lhs is an int
+        if (definition.destType == "i8") { // int -> i8
+            converted = builder.CreateIntCast(
+            lhs,              // integer value to convert
+            builder.getInt8Ty(), // destination type
+            true,               // signed conversion
+            "casttmp"            // optional name for the generated instruction
+            );
+        } else if (definition.destType == "i16") { // int -> i16
+            converted = builder.CreateIntCast(
+            lhs,              // integer value to convert
+            builder.getInt16Ty(), // destination type
+            true,               // signed conversion
+            "casttmp"            // optional name for the generated instruction
+            );
+        } else if (definition.destType == "i32") { // int -> i32
+            converted = builder.CreateIntCast(
+            lhs,              // integer value to convert
+            builder.getInt32Ty(), // destination type
+            true,               // signed conversion
+            "casttmp"            // optional name for the generated instruction
+            );
+        } else if (definition.destType == "i64") { // int -> i64
+            converted = builder.CreateIntCast(
+            lhs,              // integer value to convert
+            builder.getInt64Ty(), // destination type
+            true,               // signed conversion
+            "casttmp"            // optional name for the generated instruction
+            );
+        } else if (definition.destType == "float") { // int -> float
+            converted = builder.CreateSIToFP(lhs, builder.getDoubleTy());
+        } else if (definition.destType == "bool") { // int -> bool
+            // because there is no direct conversion natively, it essentially runs "lhs != 0"
+            converted = builder.CreateICmpNE(lhs, llvm::ConstantInt::get(lhs->getType(), 0));
+        }
+    } else if (lhs->getType()->isFloatingPointTy()) { // handles the conversions if the lhs is a float
+        if (definition.destType == "i8") { // float -> i8
+            converted = builder.CreateFPToSI(lhs, builder.getInt8Ty());
+        } else if (definition.destType == "i16") { // float -> i16
+            converted = builder.CreateFPToSI(lhs, builder.getInt16Ty());
+        } else if (definition.destType == "i32") { // float -> i32
+            converted = builder.CreateFPToSI(lhs, builder.getInt32Ty());
+        } else if (definition.destType == "i64") { // float -> i64
+            converted = builder.CreateFPToSI(lhs, builder.getInt64Ty());
+        } else if (definition.destType == "float") { // float -> float
+            converted = lhs;
+        } else if (definition.destType == "bool") { // float -> bool
+            // because there is no direct conversion natively, it essentially runs "lhs != 0.0"
+            converted = builder.CreateFCmpONE(lhs, llvm::ConstantFP::get(lhs->getType(), 0.0));
+        }
+    } else if (lhs->getType()->isIntegerTy(1)) { // handles the conversions if the lhs is a bool
+        if (definition.destType == "i8") { // bool -> i8
+            converted = builder.CreateIntCast(lhs, builder.getInt1Ty(), true, "casttmp");
+        } else if (definition.destType == "i16") { // bool -> i16
+            converted = builder.CreateIntCast(lhs, builder.getInt1Ty(), true, "casttmp");
+        } else if (definition.destType == "i32") { // bool -> i32
+            converted = builder.CreateIntCast(lhs, builder.getInt1Ty(), true, "casttmp");
+        } else if (definition.destType == "i64") { // bool -> i64
+            converted = builder.CreateIntCast(lhs, builder.getInt1Ty(), true, "casttmp");
+        } else if (definition.destType == "float") { // bool -> float
+            converted = builder.CreateSIToFP(lhs, builder.getDoubleTy());
+        } else if (definition.destType == "bool") { // bool -> bool
+            converted = lhs;
+        }
+    }
+
+    return converted;
+}
 
 llvm::Value* rabil::detail::CodeGenerator::generateCallExpression(const FunctionCallExpression& call) {
     llvm::Function* function = module->getFunction(call.functionName);
