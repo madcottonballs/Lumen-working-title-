@@ -43,6 +43,7 @@ enum class TokenType {
     Equal,
     Dot,
     Arrow,
+    Modulo,
     
     Greater,
     Less,

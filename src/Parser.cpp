@@ -231,7 +231,7 @@ std::unique_ptr<Expression> Parser::parseMultiplication() {
 
     auto left = parseBooleanOpers();
 
-    while (check(TokenType::Star) || check(TokenType::Slash)) {
+    while (check(TokenType::Star) || check(TokenType::Slash) || check(TokenType::Modulo)) {
 
         TokenType op = advance().type;
         auto right = parseBooleanOpers();

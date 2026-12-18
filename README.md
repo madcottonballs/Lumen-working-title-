@@ -149,6 +149,10 @@ operators:
         Float -> int truncates the decimal portion of the float and converts it to an integer. For example, 3.14 -> 3. For negative floats, -3.74 -> -3.
 
         Float -> bool converts 0.0 to false and any other float to true.
+    |numeric| % |numeric|
+        Returns the remainder of the left numeric value divided by the right numeric value.
+        Throws an error if the types are mismatched.
+        Returns a numeric value.
 
 
 

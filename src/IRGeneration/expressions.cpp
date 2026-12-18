@@ -412,6 +412,8 @@ llvm::Value* rabil::detail::CodeGenerator::generateBinaryExpression(const Binary
                     return builder.CreateFMul(left, right, "multmp");
                 case TokenType::Slash:
                     return builder.CreateFDiv(left, right, "divtmp");
+                case TokenType::Modulo:
+                    return builder.CreateFRem(left, right, "remtmp");
                 default:
                     // This should only happen if the parser gains a new
                     // binary operator without adding support here.
@@ -431,6 +433,8 @@ llvm::Value* rabil::detail::CodeGenerator::generateBinaryExpression(const Binary
             case TokenType::Slash:
                 // Lumen integer literals are signed, so use signed division.
                 return builder.CreateSDiv(left, right, "divtmp");
+            case TokenType::Modulo:
+                return builder.CreateSRem(left, right, "remtmp");
             default:
                 // As above, fail clearly for any operator not implemented.
                 throw std::runtime_error("unsupported binary operator");

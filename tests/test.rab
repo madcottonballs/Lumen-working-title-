@@ -1,4 +1,1 @@
-let x = 5 -> float;
-x = 5;
-print(typeOf(x));
-print(x);
+print(10 % 4); // 2

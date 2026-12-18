@@ -238,6 +238,11 @@ std::vector<Token> Lexer::tokenize(std::string source) {
                 tokenBeingBuilt.clear();
                 tokens.emplace_back(TokenType::Comma, ",");
                 break;
+            case '%':
+                tokens = closePreviousToken(tokens, tokenBeingBuilt);
+                tokenBeingBuilt.clear();
+                tokens.emplace_back(TokenType::Modulo, "%");
+                break;
             case '<':
                 tokens = closePreviousToken(tokens, tokenBeingBuilt);
                 tokenBeingBuilt.clear();

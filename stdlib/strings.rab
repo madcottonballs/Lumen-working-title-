@@ -1,0 +1,10 @@
+def i8ToStr(i8 source) -> string {
+    if (source == (0 -> i8)) {
+        return("0");
+    }
+
+    if (source < (0 -> i8)) { // is negative
+        
+    }
+
+}
