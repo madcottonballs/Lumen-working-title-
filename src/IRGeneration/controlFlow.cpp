@@ -318,6 +318,12 @@ mergeLoop:
 
     llvm::Value* times = generateExpression(*(definition->times)); // find out how many times we're looping
 
+    // we must convert addResult to an i64 if times is an i64, because ICmpSLT requires both int's to have the same bit width
+    // we know addResult is always 32 bit because it is based off the compiler-generated iterator variable
+    if (times->getType()->getIntegerBitWidth() == 64) {
+        addResult = builder.CreateIntCast(addResult, builder.getInt64Ty(), true);
+    }
+
     llvm::Value* conditional = builder.CreateICmpSLT(addResult, times, "intLessTmp"); // compare the new value of the var with the time's we're looping
 
     llvm::Value* returnValue = builder.CreateCondBr(conditional, bodyBlock, mergeBlock); // if conditional, jump to then block, else jump to merge block
