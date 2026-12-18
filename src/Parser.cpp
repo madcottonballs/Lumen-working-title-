@@ -68,19 +68,19 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
     if (match(TokenType::i8)) {
         const Token& token = tokens[position - 1];
         return std::make_unique<i8Literal>(
-            std::stoll(token.value)
+            static_cast<std::int8_t>(std::stoll(token.value))
         );
     }
     if (match(TokenType::i16)) {
         const Token& token = tokens[position - 1];
         return std::make_unique<i16Literal>(
-            std::stoll(token.value)
+            static_cast<std::int16_t>(std::stoll(token.value))
         );
     }
     if (match(TokenType::i32)) {
         const Token& token = tokens[position - 1];
         return std::make_unique<i32Literal>(
-            std::stoll(token.value)
+            static_cast<std::int32_t>(std::stoll(token.value))
         );
     }
     if (match(TokenType::i64)) {
@@ -350,6 +350,11 @@ std::unique_ptr<Statement> Parser::parseStatement() {
     if (check(TokenType::While)) {
         return parseWhileStatement();
     }
+
+    if (check(TokenType::Loop)) {
+        return parseAnyLoopStatement();
+    }
+
     
     // Otherwise, treat it as an expression statement.
     auto expression = parseAddition();
@@ -577,11 +582,68 @@ std::unique_ptr<Statement> Parser::parseWhileStatement() { // correct syntax: wh
     }
 
     // find closing curly bracket for while body
+    std::vector<std::unique_ptr<Statement>> body = helper_FindClosingCurly();
+    
+    return std::make_unique<WhileStatement>(
+            std::move(expression),
+            std::move(body)
+        );
+    }
+
+// This function is the master-current function for the three types of loops that all use the loop keyword
+// This function determines which type of loop it is and then returns that loop AST node
+// Three valid syntaxes:
+// loop { body }
+// loop |identifier| { body }
+// loop |identifier|, |expression| times { body }
+std::unique_ptr<Statement> Parser::parseAnyLoopStatement() {
+    advance(); // consume the Loop token
+
+    if (match(TokenType::LeftCurly)) { // means this is an UnCondLoop
+        auto body = helper_FindClosingCurly();
+        return std::make_unique<UnCondLoopStatement>(std::move(body));
+    }
+
+    std::string name;
+    if (check(TokenType::Identifier)) {
+
+        name = currentToken().value;
+        advance();
+
+        if (match(TokenType::Comma)) { // specified loop
+            auto expression = parseAddition(); // Parse the expression
+
+            if (!match(TokenType::Times)) {
+                parserError("Expected times keyword following expression in a specified loop statement");
+            }
+
+            if (!match(TokenType::LeftCurly)) {
+                parserError("Expected a opening curly bracket before body statement for specified loop statement");
+            }
+
+            auto body = helper_FindClosingCurly();
+
+            return std::make_unique<SpecifiedLoopStatement>(std::move(body), std::move(name), std::move(expression));
+
+        } else if (match(TokenType::LeftCurly)) { // iterative loop
+            auto body = helper_FindClosingCurly();
+            return std::make_unique<IterativeLoopStatement>(std::move(body), std::move(name));
+        } else {
+            parserError("Unknown syntax for a Loop statement, expected a comma or opening curly bracket after identifier in Loop statement");
+        }
+    } else {
+        parserError("Unknown syntax for a Loop statement, expected an identifier or opening curly bracket after Loop keyword");
+    }
+}
+
+// Expects the cursor to be AT THE NEXT TOKEN AFTER an opening curly bracket
+std::vector<std::unique_ptr<Statement>> Parser::helper_FindClosingCurly() {
+    // find closing curly bracket
     std::vector<std::unique_ptr<Statement>> body;
     int nested = 1;
     while (true) {
         if (position >= tokens.size()) {
-            parserError("Expected '}' after if body.");
+            parserError("Expected '}' after body for a control flow statement.");
         }
         if (check(TokenType::LeftCurly)) {
             nested++;
@@ -594,14 +656,9 @@ std::unique_ptr<Statement> Parser::parseWhileStatement() { // correct syntax: wh
         }
         body.push_back(parseStatement());
     }
-
     advance(); // consume the closing curly bracket
-    
-    return std::make_unique<WhileStatement>(
-            std::move(expression),
-            std::move(body)
-        );
-    }
+    return body;
+}
 
 std::unique_ptr<Statement> Parser::parseFunctionDef() { // correct syntax: def Identifier(TypeRef Identifier, TypeRef Identifier) -> TypeRef;
 

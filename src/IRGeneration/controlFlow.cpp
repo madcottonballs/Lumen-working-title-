@@ -1,6 +1,6 @@
 #include "IRGeneratorInternal.hpp"
 
-llvm::Function* lumen::detail::CodeGenerator::declareFunction(const FunctionDecStatement& definition) {
+llvm::Function* rabil::detail::CodeGenerator::declareFunction(const FunctionDecStatement& definition) {
     if (definition.functionName == "main") {
         throw std::runtime_error("'main' is reserved");
     }
@@ -40,7 +40,7 @@ llvm::Function* lumen::detail::CodeGenerator::declareFunction(const FunctionDecS
     return function;
 }
 
-void lumen::detail::CodeGenerator::generateFunctionBody(const FunctionDecStatement& definition) {
+void rabil::detail::CodeGenerator::generateFunctionBody(const FunctionDecStatement& definition) {
     llvm::Function* function = module->getFunction(definition.functionName);
     llvm::BasicBlock* entry =
         llvm::BasicBlock::Create(context, "entry", function);
@@ -69,7 +69,7 @@ void lumen::detail::CodeGenerator::generateFunctionBody(const FunctionDecStateme
     variables = std::move(savedVariables);
 }
 
-llvm::Value* lumen::detail::CodeGenerator::generateIf(const IfStatement* definition) {
+llvm::Value* rabil::detail::CodeGenerator::generateIf(const IfStatement* definition) {
     llvm::Value* conditional = generateExpression(*(definition->expression));
     llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
 
@@ -95,7 +95,7 @@ llvm::Value* lumen::detail::CodeGenerator::generateIf(const IfStatement* definit
     return returnValue;
 }
 
-llvm::Value* lumen::detail::CodeGenerator::generateWhile(const WhileStatement* definition) {
+llvm::Value* rabil::detail::CodeGenerator::generateWhile(const WhileStatement* definition) {
 /*
 ========================== TARGET GENERATED IR ========================== 
 Entry:
@@ -142,8 +142,194 @@ mergeLoop:
     return returnValue;
 }
 
+llvm::Value* rabil::detail::CodeGenerator::generateUnCondLoop(const UnCondLoopStatement* definition) {
+/*
+========================== TARGET GENERATED IR ========================== 
+Entry:
+	Nop
+    br label %Loop
+Loop:
+    Nop
+    Nop 					; in one of these body instructions, there will
+    Nop     				; be a break, branch to mergeLoop
+    Nop
+    Nop
+    br label %Loop
+mergeLoop:
+	Nop
+	nop
 
-llvm::Value* lumen::detail::CodeGenerator::generateIfElse(const IfElseStatement* definition) {
+*/
+    llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
+
+    llvm::BasicBlock* bodyBlock = llvm::BasicBlock::Create(context, "unCondLoopBody", currentFunction);
+    llvm::BasicBlock* mergeBlock = llvm::BasicBlock::Create(context, "unCondLoopMerge", currentFunction);
+
+    builder.CreateBr(bodyBlock); // jump to body block
+
+    // generate statements in body block
+    builder.SetInsertPoint(bodyBlock);
+    for (const auto& statement : definition->body) {
+        if (currentBlockIsTerminated()) {
+            break;
+        }
+        generateStatement(*statement);
+    }
+
+    llvm::Value* returnValue = builder.CreateBr(bodyBlock); // jump back to start of body block
+
+    builder.SetInsertPoint(mergeBlock);
+
+    return returnValue;
+}
+
+llvm::Value* rabil::detail::CodeGenerator::generateIterativeLoop(const IterativeLoopStatement* definition) {
+/*
+========================== TARGET GENERATED IR ========================== 
+entry: 
+    %i = alloca i32, align 4 
+    store i32 0, ptr %i, align 4
+    br label %Loop 
+Loop:
+    ; %i starts at 0 here
+    ; ... Body (break -> br label %mergeLoop, continue -> br label %LoopLatch) ... 
+    br label %LoopLatch
+LoopLatch: 
+    %iVal = load i32, ptr %i, align 4 
+    %inc = add i32 %iVal, 1 
+    store i32 %inc, ptr %i, align 4 
+    br label %Loop
+MergeLoop:
+    nop
+    nop
+
+*/
+    llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
+
+    llvm::BasicBlock* bodyBlock = llvm::BasicBlock::Create(context, "iterativeLoopBody", currentFunction);
+    llvm::BasicBlock* latchBlock = llvm::BasicBlock::Create(context, "iterativeLoopLatch", currentFunction);
+    llvm::BasicBlock* mergeBlock = llvm::BasicBlock::Create(context, "iterativeLoopMerge", currentFunction);
+
+    auto llvm_i32_type = llvm::Type::getInt32Ty(context);
+
+    if (variables.find(definition->name) != variables.end()) { // checks if the variable name is already used
+            throw std::runtime_error(
+                "variable '" + definition->name + "' is already declared"
+            );
+        }
+
+    llvm::Value* initialValue = builder.getInt32(0); // gets an i32 of value 0
+    llvm::AllocaInst* slot = builder.CreateAlloca(llvm_i32_type, nullptr, definition->name);  // allocates the variable
+    llvm::Value* returnValue = builder.CreateStore(initialValue, slot);                                                                    // loads 0 into variable
+    variables.emplace(definition->name, slot);                                                                 // adds the variable to the variables
+
+    builder.CreateBr(bodyBlock); // jump to start of body block
+
+    // generate bodyblock
+    builder.SetInsertPoint(bodyBlock);
+    for (const auto& statement : definition->body) {
+        if (currentBlockIsTerminated()) {
+            break;
+        }
+        generateStatement(*statement);
+    }
+    builder.CreateBr(latchBlock);
+
+    // generate latch block
+    builder.SetInsertPoint(latchBlock);
+    llvm::Value* valueOfVar = builder.CreateLoad(llvm_i32_type, slot, "valueOfIterator");
+    llvm::Value* addResult = builder.CreateAdd(valueOfVar, builder.getInt32(1), "addtmp"); // add 1 to valueOfVar
+    builder.CreateStore(addResult, slot); // store the add result back into the variable
+    builder.CreateBr(bodyBlock);
+
+    // generate merge block
+    builder.SetInsertPoint(mergeBlock);
+    variables.erase(definition->name); // erase generated variable
+
+    return returnValue;
+}
+
+llvm::Value* rabil::detail::CodeGenerator::generateSpecifiedLoop(const SpecifiedLoopStatement* definition) {
+/*
+========================== TARGET GENERATED IR ========================== 
+
+Entry:
+	Nop
+	nop
+    %i = alloca i32, align 4 ; allocates space
+    store i32 0, ptr %i, align 4
+    br label %Loop
+Loop:
+    Nop
+    Nop 					
+    Nop
+    Nop
+    br label %LoopLatch
+LoopLatch:
+	%iVal = load i32, ptr %i, align 4	; load the value of i into iVal 
+    %inc = add i32 %iVal, 1 		; add 1 to iVal
+    store i32 %inc, ptr %i, align 4		; load incremented iVal back into i
+
+    %res1 = icmp slt i32 %inc, 10 	; slt = signed less than
+								
+    br i1 %res1, label %Loop, label %mergeLoop	; Loop if true, mergeLoop not
+mergeLoop:
+	Nop
+	nop
+
+*/
+    llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
+
+    llvm::BasicBlock* bodyBlock = llvm::BasicBlock::Create(context, "specifiedLoopBody", currentFunction);
+    llvm::BasicBlock* latchBlock = llvm::BasicBlock::Create(context, "specifiedLoopLatch", currentFunction);
+    llvm::BasicBlock* mergeBlock = llvm::BasicBlock::Create(context, "specifiedLoopMerge", currentFunction);
+
+    auto llvm_i32_type = llvm::Type::getInt32Ty(context);
+
+    if (variables.find(definition->name) != variables.end()) { // checks if the variable name is already used
+            throw std::runtime_error(
+                "variable '" + definition->name + "' is already declared"
+            );
+        }
+
+    // generate tail code for entry block
+    llvm::Value* initialValue = builder.getInt32(0); // gets an i32 of value 0
+    llvm::AllocaInst* slot = builder.CreateAlloca(llvm_i32_type, nullptr, definition->name);  // allocates the variable
+    builder.CreateStore(initialValue, slot);          // loads 0 into variable
+    variables.emplace(definition->name, slot);        // adds the variable to the variables for reference in the body block
+
+    builder.CreateBr(bodyBlock); // jump to start of body block
+
+    // generate bodyblock
+    builder.SetInsertPoint(bodyBlock);
+    for (const auto& statement : definition->body) {
+        if (currentBlockIsTerminated()) {
+            break;
+        }
+        generateStatement(*statement);
+    }
+    builder.CreateBr(latchBlock);
+
+    // generate latch block
+    builder.SetInsertPoint(latchBlock);
+    llvm::Value* valueOfVar = builder.CreateLoad(llvm_i32_type, slot, "valueOfIterator");
+    llvm::Value* addResult = builder.CreateAdd(valueOfVar, builder.getInt32(1), "addtmp"); // add 1 to valueOfVar
+    builder.CreateStore(addResult, slot); // store the add result back into the variable
+
+    llvm::Value* times = generateExpression(*(definition->times)); // find out how many times we're looping
+
+    llvm::Value* conditional = builder.CreateICmpSLT(addResult, times, "intLessTmp"); // compare the new value of the var with the time's we're looping
+
+    llvm::Value* returnValue = builder.CreateCondBr(conditional, bodyBlock, mergeBlock); // if conditional, jump to then block, else jump to merge block
+
+    // generate merge block
+    builder.SetInsertPoint(mergeBlock);
+    variables.erase(definition->name); // erase generated variable
+
+    return returnValue;
+}
+
+llvm::Value* rabil::detail::CodeGenerator::generateIfElse(const IfElseStatement* definition) {
     llvm::Value* conditional = generateExpression(*(definition->expression));
     llvm::Function* currentFunction = builder.GetInsertBlock()->getParent();
 

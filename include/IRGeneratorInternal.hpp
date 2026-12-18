@@ -19,7 +19,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace lumen::detail {
+namespace rabil::detail {
 
 class CodeGenerator {
 public:
@@ -53,6 +53,9 @@ private:
     llvm::Value* generateIf(const IfStatement* definition);
     llvm::Value* generateIfElse(const IfElseStatement* definition);
     llvm::Value* generateWhile(const WhileStatement* definition);
+    llvm::Value* generateUnCondLoop(const UnCondLoopStatement* definition);
+    llvm::Value* generateIterativeLoop(const IterativeLoopStatement* definition);
+    llvm::Value* generateSpecifiedLoop(const SpecifiedLoopStatement* definition);
     
     llvm::Value* generateCompound(
         const std::string& variableName,
@@ -61,4 +64,4 @@ private:
     );
 };
 
-} // namespace lumen::detail
+} // namespace rabil::detail

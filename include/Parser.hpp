@@ -42,8 +42,10 @@ private:
     std::unique_ptr<Statement> parseIfStatement();
     std::unique_ptr<Statement> parseNopStatement();
     std::unique_ptr<Statement> parseWhileStatement();
-
+    std::unique_ptr<Statement> parseAnyLoopStatement();
     std::unique_ptr<Statement> parseCompoundStatement(std::string operation);
+    
+    std::vector<std::unique_ptr<Statement>> helper_FindClosingCurly();
 
 public:
     explicit Parser(std::vector<Token> tokens);

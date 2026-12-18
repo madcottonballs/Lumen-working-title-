@@ -8,7 +8,7 @@
 
 #include <stdexcept>
 
-namespace lumen::detail {
+namespace rabil::detail {
 
 bool CodeGenerator::currentBlockIsTerminated() const {
     const llvm::BasicBlock* block = builder.GetInsertBlock();
@@ -53,7 +53,7 @@ llvm::Type* CodeGenerator::getFunctionType(const std::string& name) {
 }
 
 std::string CodeGenerator::generate(const Program& program) {
-    module = std::make_unique<llvm::Module>("lumen", context);
+    module = std::make_unique<llvm::Module>("rabil", context);
     module->setTargetTriple(
         llvm::Triple(llvm::sys::getDefaultTargetTriple())
     );
@@ -115,9 +115,9 @@ std::string CodeGenerator::generate(const Program& program) {
     return ir;
 }
 
-} // namespace lumen::detail
+} // namespace rabil::detail
 
 std::string generateLLVMIR(const Program& program) {
-    lumen::detail::CodeGenerator generator;
+    rabil::detail::CodeGenerator generator;
     return generator.generate(program);
 }

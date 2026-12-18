@@ -83,6 +83,19 @@ statements:
         If-Else blocks cannot be chained. There is no "else if" statement. Use nested if-else statements instead.
     nop;
         Does nothing, equivalent to pass in Python.
+    while |Bool| { |block| }
+        While the Bool is true, execute the block. When the Bool is false, exit the loop.
+    loop { |block| }
+        UnconditionalLoop.
+        Executes the block indefinitely until a break statement is reached.
+    loop |identifer| { |block| }
+        IterativeLoop.
+        Executes the block indefinitely until a break statement is reached.
+        The identifier is a new variable that is incremented by 1 each time the loop is executed. It starts at 0.
+    loop |identifier|, |integer| times { |block| }
+        SpecifiedLoop.
+        Executes the block the number of times specified by the integer.
+        The identifier is a new variable that is incremented by 1 each time the loop is executed. It starts at 0.
 operators:
     |value| == |value|
         Checks if the values have the same value and same type.
@@ -133,14 +146,22 @@ comments:
 Things needed to be added:
     new(|typeRef|);
     insert |Identifier| as |Identifier|;
-    The null type
     Support for strings in the equal as well as not equal operators
     Add the stringlib library
     Add format(|string|, |vec<string>|)
     Add homogeneous vectors
     Add vector literal parsing
-    Add vector type
     While loops
     Do loops
     Break statement
     Cmd function expression
+    increment and decrement operators
+
+
+Philosophy of Rabil:
+	Speed
+	Readability
+	C-style
+	Systems language
+	No implicit type conversions - strongly typed
+	Procedural

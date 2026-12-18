@@ -7,7 +7,7 @@
     // whether the base-class reference really refers to that derived class;
     // the cast returns nullptr if it does not. This is how the generator
     // distinguishes, for example, an IntegerLiteral from a BinaryExpression.
-llvm::Value* lumen::detail::CodeGenerator::generateExpression(const Expression& expression) {
+llvm::Value* rabil::detail::CodeGenerator::generateExpression(const Expression& expression) {
 
         // ================================== TYPE GENERATION (converts a literal to llvm::Value*) ==================================
         if (const auto* i64 =
@@ -135,7 +135,7 @@ llvm::Value* lumen::detail::CodeGenerator::generateExpression(const Expression& 
         throw std::runtime_error("unsupported expression in LLVM IR generator");
     }
 
-llvm::Value* lumen::detail::CodeGenerator::generateCallExpression(const FunctionCallExpression& call) {
+llvm::Value* rabil::detail::CodeGenerator::generateCallExpression(const FunctionCallExpression& call) {
     llvm::Function* function = module->getFunction(call.functionName);
     if (!function) {
         throw std::runtime_error(
@@ -163,7 +163,7 @@ llvm::Value* lumen::detail::CodeGenerator::generateCallExpression(const Function
 
 }   
 
-llvm::Value* lumen::detail::CodeGenerator::generateUnaryExpression(const UnaryExpression& unary) {
+llvm::Value* rabil::detail::CodeGenerator::generateUnaryExpression(const UnaryExpression& unary) {
     // A unary expression has one child, such as the "5" in "-5".
     // Generate that child first so operand is an LLVM Value.
     llvm::Value* operand = generateExpression(*(unary.operand));
@@ -196,7 +196,7 @@ llvm::Value* lumen::detail::CodeGenerator::generateUnaryExpression(const UnaryEx
 }
 
 // Generate arithmetic for a node such as "left + right".
-llvm::Value* lumen::detail::CodeGenerator::generateBinaryExpression(const BinaryExpression& expression) {
+llvm::Value* rabil::detail::CodeGenerator::generateBinaryExpression(const BinaryExpression& expression) {
     // Recursion means each child can itself be a literal, variable, or
     // nested expression. For "2 + 3 * 4", the parser's AST already
     // preserves the correct order, and these calls generate its children.
@@ -362,7 +362,7 @@ llvm::Value* lumen::detail::CodeGenerator::generateBinaryExpression(const Binary
 
 // Implement Lumen's print(expression) by calling the C printf function.
 // There's no LLVM support for signed vs unsigned, so all formatting strings use the signed version, even for unsigned values.
-llvm::Value* lumen::detail::CodeGenerator::generatePrint(const Expression& expression) {
+llvm::Value* rabil::detail::CodeGenerator::generatePrint(const Expression& expression) {
     // First generate the value that should be printed. Its LLVM type tells
     // us which printf format string we need.
     llvm::Value* value = generateExpression(expression);
@@ -408,7 +408,7 @@ llvm::Value* lumen::detail::CodeGenerator::generatePrint(const Expression& expre
     return builder.CreateCall(getPrintf(), {format, value}, "printresult");
 }
     
-llvm::Value* lumen::detail::CodeGenerator::generateInputExpression() {
+llvm::Value* rabil::detail::CodeGenerator::generateInputExpression() {
     llvm::Type* ptrTy = builder.getPtrTy();
 
     auto fgetsFn = module->getOrInsertFunction(
@@ -480,7 +480,7 @@ llvm::Value* lumen::detail::CodeGenerator::generateInputExpression() {
 
 
     // Return a string describing the LLVM type produced by an expression.
-llvm::Value* lumen::detail::CodeGenerator::generateTypeOf(const Expression& expression) {
+llvm::Value* rabil::detail::CodeGenerator::generateTypeOf(const Expression& expression) {
     llvm::Type* type = generateExpression(expression)->getType();
     std::string typeName;
     if (type->isIntegerTy(1)) {

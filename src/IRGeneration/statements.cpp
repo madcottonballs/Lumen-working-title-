@@ -2,7 +2,7 @@
 
 // Convert a top-level AST statement into LLVM instructions. Statements
 // that produce a runtime value return its LLVM Value; others return null.
-llvm::Value* lumen::detail::CodeGenerator::generateStatement(const Statement& statement) {
+llvm::Value* rabil::detail::CodeGenerator::generateStatement(const Statement& statement) {
     // variable assignment
     if (const auto* declaration =
             dynamic_cast<const VariableDeclaration*>(&statement)) {
@@ -139,6 +139,18 @@ llvm::Value* lumen::detail::CodeGenerator::generateStatement(const Statement& st
         return generateWhile(whileStatement);
     }
 
+    if (const auto* unCondLoopStatement = dynamic_cast<const UnCondLoopStatement*>(&statement)) {
+        return generateUnCondLoop(unCondLoopStatement);
+    }
+
+    if (const auto* iterativeLoopStatement = dynamic_cast<const IterativeLoopStatement*>(&statement)) {
+        return generateIterativeLoop(iterativeLoopStatement);
+    }
+
+    if (const auto* specifiedLoopStatement = dynamic_cast<const SpecifiedLoopStatement*>(&statement)) {
+        return generateSpecifiedLoop(specifiedLoopStatement);
+    }
+
     if (const auto* expression =
             dynamic_cast<const ExpressionStatement*>(&statement)) {
             // A standalone expression like "2 + 3;" has no visible result.
@@ -152,7 +164,7 @@ llvm::Value* lumen::detail::CodeGenerator::generateStatement(const Statement& st
     throw std::runtime_error("unsupported statement in LLVM IR generator");
 }
 
-llvm::Value* lumen::detail::CodeGenerator::generateCompound(
+llvm::Value* rabil::detail::CodeGenerator::generateCompound(
     const std::string& variableName,
     const Expression& rhsExpression,
     std::string operation

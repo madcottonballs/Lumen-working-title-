@@ -103,9 +103,9 @@ int main(int argc, char* argv[]) {
 
     // argc is the number of command-line words, including the program name.
     // argv[0] is the program, argv[1] is the first user argument, etc.
-    // Normal mode:       lumen source.lum
-    // IR mode:           lumen --emit-ir source.lum [output.ll|-]
-    // Executable mode:   lumen --emit-exe source.lum [output.exe]
+    // Normal mode:       rabil source.rab
+    // IR mode:           rabil --emit-ir source.rab [output.ll|-]
+    // Executable mode:   rabil --emit-exe source.rab [output.exe]
     const bool emitIR = argc >= 2 && std::string(argv[1]) == "--emit-ir";
     const bool emitExecutable =
         argc >= 2 && std::string(argv[1]) == "--emit-exe";
@@ -113,11 +113,11 @@ int main(int argc, char* argv[]) {
         (emitIR && (argc < 3 || argc > 4)) ||
         (emitExecutable && (argc < 3 || argc > 4))) {
         std::cerr << "Usage: " << argv[0]
-                  << " <source.lum>\n"
+                  << " <source.rab>\n"
                   << "       " << argv[0]
-                  << " --emit-ir <source.lum> [output.ll|-]\n"
+                  << " --emit-ir <source.rab> [output.ll|-]\n"
                   << "       " << argv[0]
-                  << " --emit-exe <source.lum> [output.exe]\n";
+                  << " --emit-exe <source.rab> [output.exe]\n";
         return EXIT_FAILURE;
     }
 
@@ -160,7 +160,7 @@ int main(int argc, char* argv[]) {
 
         // If the user gave an output filename, use it exactly. If not, start
         // with the source filename and change its extension to ".ll":
-        // "examples/hello.lum" becomes "examples/hello.ll".
+        // "examples/hello.rab" becomes "examples/hello.ll".
         std::filesystem::path outputPath;
         if (argc == 4) {
             outputPath = argv[3];
@@ -216,7 +216,7 @@ int main(int argc, char* argv[]) {
                                    .count();
         const std::filesystem::path irPath =
             std::filesystem::temp_directory_path() /
-            ("lumen-" + std::to_string(timestamp) + ".ll");
+            ("rabil-" + std::to_string(timestamp) + ".ll");
         {
             std::ofstream irFile(irPath);
             if (!irFile.is_open()) {

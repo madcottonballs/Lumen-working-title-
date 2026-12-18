@@ -418,6 +418,46 @@ public:
          body(std::move(body)) {}
 };
 
+class UnCondLoopStatement : public Statement {
+public:
+    std::vector<std::unique_ptr<Statement>> body;
+
+    explicit UnCondLoopStatement(
+        std::vector<std::unique_ptr<Statement>> body
+    )
+        : body(std::move(body)) {}
+};
+
+class IterativeLoopStatement : public Statement {
+public:
+    std::vector<std::unique_ptr<Statement>> body;
+    std::string name; // name of the new variable
+
+    explicit IterativeLoopStatement(
+        std::vector<std::unique_ptr<Statement>> body,
+        std::string name
+    )
+        : body(std::move(body)),
+        name(std::move(name)) {}
+};
+
+class SpecifiedLoopStatement : public Statement {
+public:
+    std::vector<std::unique_ptr<Statement>> body;
+    std::string name; // name of the new variable
+    std::unique_ptr<Expression> times; // how many times we're looping 
+
+    explicit SpecifiedLoopStatement(
+        std::vector<std::unique_ptr<Statement>> body,
+        std::string name,
+        std::unique_ptr<Expression> times
+    )
+        : body(std::move(body)),
+        name(std::move(name)),
+        times(std::move(times)) {}
+};
+
+
 
 // ============================================================
 // EXPRESSION NODES

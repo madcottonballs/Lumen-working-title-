@@ -26,6 +26,8 @@ enum class TokenType {
     Else,
     Nop,
     While,
+    Loop,
+    Times,
 
     // Keywords/Operators
     And,

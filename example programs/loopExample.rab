@@ -1,0 +1,9 @@
+def factorial(i32 num) -> i32 {
+    let total = 1;
+    loop i, num times {
+        total *= num - i;
+    }
+    return(total);
+}
+
+print(factorial(3));

@@ -1,6 +1,8 @@
 {
     "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
     "cmake.configureOnOpen": true,
+    "cmake.sourceDirectory": "${workspaceFolder}",
+    "cmake.buildDirectory": "${workspaceFolder}/build",
     "cmake.configureSettings": {
         "LLVM_DIR": "C:/clang+llvm-23.1.6-x86_64-pc-windows-msvc/lib/cmake/llvm"
     }

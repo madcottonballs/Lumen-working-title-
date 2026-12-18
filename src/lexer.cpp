@@ -68,6 +68,10 @@ std::vector<Token> Lexer::closePreviousToken(std::vector<Token> tokens, std::str
         tokens.emplace_back(TokenType::Return, tokenBeingBuilt);
     } else if (tokenBeingBuilt == "while") {
         tokens.emplace_back(TokenType::While, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "loop") {
+        tokens.emplace_back(TokenType::Loop, tokenBeingBuilt);
+    } else if (tokenBeingBuilt == "times") {
+        tokens.emplace_back(TokenType::Times, tokenBeingBuilt);
 //========================================= Type ref's =========================================
     } else if ( // type ref --- UPDATE WHEN NEW TYPES ARE INTRODUCED
         tokenBeingBuilt == "i8" ||
